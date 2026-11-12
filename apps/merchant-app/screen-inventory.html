@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Xendbox App — Screen Build Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #FF6A00;
+    --brand-soft: #FFF3EB;
+    --brand-dark: #C2410C;
+    --ink: #0A0A0A;
+    --ink-2: #1F1F1F;
+    --muted: #666666;
+    --line: #0A0A0A;
+    --paper: #F7F4EE;
+    --card: #FFFFFF;
+    --soft: #F1EDE5;
+    --done: #128A3E;
+    --done-soft: #E9F7EE;
+    --progress: #C2410C;
+    --progress-soft: #FFF0E4;
+    --review: #5B3FD6;
+    --review-soft: #EFEBFF;
+    --todo: #5E5E5E;
+    --todo-soft: #F0F0F0;
+    --blocked: #B42318;
+    --blocked-soft: #FEECEA;
+    --shadow: 4px 4px 0 var(--ink);
+    --shadow-sm: 2px 2px 0 var(--ink);
+    --radius: 14px;
+    --max: 1320px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background:
+      linear-gradient(rgba(10,10,10,0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(10,10,10,0.028) 1px, transparent 1px),
+      var(--paper);
+    background-size: 32px 32px;
+    color: var(--ink);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--brand); color: #fff; }
+  a { color: inherit; }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  code, .mono { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  .wrap { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; }
+
+  /* ---------- header ---------- */
+  .page-head {
+    position: relative;
+    padding: 34px 0 26px;
+    border-bottom: 2px solid var(--line);
+    background:
+      radial-gradient(circle at 88% 10%, rgba(255,106,0,0.16), transparent 32%),
+      radial-gradient(circle at 18% 110%, rgba(255,106,0,0.10), transparent 38%),
+      #FFFDF9;
+    overflow: hidden;
+  }
+  .page-head::after {
+    content: "";
+    position: absolute;
+    width: 290px; height: 290px;
+    right: -90px; top: -130px;
+    border: 2px solid rgba(10,10,10,0.10);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .topline {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 24px;
+  }
+  .brandlock { display: flex; align-items: center; gap: 12px; }
+  .brandmark {
+    width: 42px; height: 42px; border: 2px solid var(--line); border-radius: 11px;
+    background: var(--brand); color: #fff;
+    display: grid; place-items: center;
+    font-size: 18px; font-weight: 800;
+    box-shadow: var(--shadow-sm);
+    transform: rotate(-3deg);
+  }
+  .brandlock strong { display: block; font-size: 14px; letter-spacing: .02em; }
+  .brandlock span { display: block; font-size: 12px; color: var(--muted); }
+  .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill-link, .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1.5px solid var(--line); border-radius: 999px;
+    background: #fff; color: var(--ink);
+    padding: 8px 13px; font-size: 12px; font-weight: 600;
+    text-decoration: none; white-space: nowrap;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .pill-link:hover, .btn:hover { transform: translate(-1px,-1px); box-shadow: var(--shadow-sm); }
+  .pill-link.solid, .btn.solid { background: var(--brand); color: #fff; }
+
+  .hero-grid {
+    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, .65fr);
+    gap: 34px; align-items: end;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--brand-dark); margin-bottom: 12px;
+  }
+  .eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--brand); }
+  h1 {
+    font-size: clamp(34px, 5vw, 54px);
+    line-height: .98; letter-spacing: -.045em; font-weight: 800;
+    max-width: 760px;
+  }
+  h1 em { font-style: normal; color: var(--brand); }
+  .lede { margin-top: 16px; max-width: 680px; color: #3F3F3F; font-size: 15px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; font-size: 12px; color: var(--muted); }
+  .meta-row strong { color: var(--ink); font-weight: 600; }
+
+  .statboard {
+    border: 2px solid var(--line); border-radius: 16px; background: #fff;
+    box-shadow: var(--shadow); padding: 18px;
+  }
+  .statboard-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .statboard-head h2 { font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+  .statboard-head span { font-size: 11px; color: var(--muted); }
+  .big-progress { display: flex; align-items: flex-end; gap: 8px; margin: 8px 0 12px; }
+  .big-progress strong { font-size: 46px; line-height: 1; letter-spacing: -.05em; }
+  .big-progress span { font-size: 13px; color: var(--muted); padding-bottom: 5px; }
+  .bar { height: 10px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--soft); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--brand); transition: width .35s ease; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .stat {
+    border: 1px solid #D8D2C7; border-radius: 10px; background: #FFFDF9;
+    padding: 9px 10px;
+  }
+  .stat b { display: block; font-size: 19px; line-height: 1.1; }
+  .stat span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .stat.done b { color: var(--done); }
+  .stat.progress b { color: var(--progress); }
+  .stat.todo b { color: var(--todo); }
+
+  /* ---------- toolbar ---------- */
+  .toolbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(247,244,238,.92);
+    backdrop-filter: blur(14px);
+    border-bottom: 2px solid var(--line);
+  }
+  .toolbar-inner {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    padding: 11px 0;
+  }
+  .search {
+    flex: 1 1 280px; min-width: 220px; position: relative;
+  }
+  .search input {
+    width: 100%; border: 1.5px solid var(--line); border-radius: 999px;
+    background: #fff; padding: 9px 14px 9px 36px; font-size: 13px;
+    outline: none;
+  }
+  .search input:focus { box-shadow: 0 0 0 3px rgba(255,106,0,.22); }
+  .search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); }
+  .select {
+    border: 1.5px solid var(--line); border-radius: 999px; background: #fff;
+    padding: 9px 31px 9px 13px; font-size: 12px; font-weight: 500; outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230A0A0A' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+  .select:focus { box-shadow: 0 0 0 3px rgba(255,106,0,.22); }
+  .toolbar .btn { padding: 9px 13px; font-size: 12px; }
+  .toolbar .btn.icon-only { padding: 9px 11px; }
+  .hidden { display: none !important; }
+
+  /* ---------- layout ---------- */
+  main { padding: 34px 0 70px; }
+  section { scroll-margin-top: 76px; }
+  .section-block { margin-bottom: 44px; }
+  .section-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 18px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .section-kicker { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-dark); margin-bottom: 4px; }
+  .section-head h2 { font-size: 24px; letter-spacing: -.03em; line-height: 1.15; }
+  .section-head p { font-size: 13px; color: var(--muted); max-width: 640px; margin-top: 4px; }
+  .section-head .count-chip {
+    border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 11px;
+    font-size: 11px; font-weight: 600; background: #fff; white-space: nowrap;
+  }
+
+  /* ---------- stages ---------- */
+  .stages { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .stage {
+    border: 1.5px solid var(--line); border-radius: 12px; background: #fff;
+    padding: 12px; position: relative; min-height: 126px;
+    display: flex; flex-direction: column;
+  }
+  .stage-num {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--brand-dark);
+    font-weight: 500; margin-bottom: 6px;
+  }
+  .stage h3 { font-size: 12px; line-height: 1.25; letter-spacing: -.01em; }
+  .stage .stage-desc { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+  .stage .stage-foot { margin-top: auto; padding-top: 10px; }
+  .stage .mini-track { height: 5px; background: var(--soft); border-radius: 999px; overflow: hidden; border: 1px solid #D9D3C8; }
+  .stage .mini-track i { display: block; height: 100%; width: 0; background: var(--brand); }
+  .stage .stage-meta { font-size: 9.5px; color: var(--muted); margin-top: 5px; display: flex; justify-content: space-between; gap: 4px; }
+  .stage.stage-done { background: var(--done-soft); }
+  .stage.stage-progress { background: var(--progress-soft); }
+
+  /* ---------- flow ---------- */
+  .flow-block { margin-bottom: 34px; }
+  .flow-head {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 11px 0 10px; border-top: 2px solid var(--line); margin-bottom: 12px;
+  }
+  .flow-num {
+    width: 29px; height: 29px; border: 1.5px solid var(--line); border-radius: 8px;
+    background: var(--brand); color: #fff; display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; box-shadow: 2px 2px 0 var(--ink);
+  }
+  .flow-head h3 { font-size: 16px; letter-spacing: -.02em; }
+  .flow-head p { font-size: 11.5px; color: var(--muted); }
+  .flow-head .flow-count { margin-left: auto; font-size: 10px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+
+  .screen-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .screen-card {
+    border: 1.5px solid var(--line); border-radius: var(--radius);
+    background: var(--card); padding: 15px 15px 13px; position: relative;
+    transition: transform .14s ease, box-shadow .14s ease;
+    overflow: hidden;
+  }
+  .screen-card::before {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: 4px;
+    background: var(--todo); opacity: .9;
+  }
+  .screen-card[data-status="done"]::before { background: var(--done); }
+  .screen-card[data-status="progress"]::before { background: var(--progress); }
+  .screen-card[data-status="review"]::before { background: var(--review); }
+  .screen-card[data-status="blocked"]::before { background: var(--blocked); }
+  .screen-card:hover { transform: translate(-2px,-2px); box-shadow: var(--shadow); }
+
+  .card-top { display: flex; align-items: flex-start; gap: 10px; }
+  .screen-index {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--line);
+    color: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+    display: grid; place-items: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .card-title { flex: 1; min-width: 0; }
+  .card-title h4 { font-size: 14.5px; line-height: 1.22; letter-spacing: -.018em; }
+  .card-title p { font-size: 11.5px; color: #505050; margin-top: 3px; line-height: 1.45; }
+
+  .status-select {
+    appearance: none; border: 1.5px solid var(--line); border-radius: 999px;
+    padding: 5px 25px 5px 9px; font-size: 9.5px; font-weight: 700;
+    letter-spacing: .02em; background-color: #fff; color: var(--ink);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230A0A0A' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+    white-space: nowrap; flex-shrink: 0; cursor: pointer;
+  }
+  .screen-card[data-status="done"] .status-select { background-color: var(--done-soft); color: var(--done); }
+  .screen-card[data-status="progress"] .status-select { background-color: var(--progress-soft); color: var(--progress); }
+  .screen-card[data-status="review"] .status-select { background-color: var(--review-soft); color: var(--review); }
+  .screen-card[data-status="todo"] .status-select { background-color: var(--todo-soft); color: #3F3F3F; }
+  .screen-card[data-status="blocked"] .status-select { background-color: var(--blocked-soft); color: var(--blocked); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 8px 29px; }
+  .chip {
+    border: 1px solid #D5CEC2; background: #FFFDF8; border-radius: 999px;
+    padding: 2px 7px; font-size: 9px; font-weight: 600; color: #4B4B4B;
+    letter-spacing: .02em;
+  }
+  .chip.stage { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
+
+  .frame-row { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; margin-left: 29px; }
+  .frame-label { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
+  .frame-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 9.5px;
+    text-decoration: none; border-bottom: 1px dashed #BDB5A8; color: #333;
+    padding: 2px 0;
+  }
+  .frame-link:hover { color: var(--brand-dark); border-color: var(--brand); }
+  .frame-link::after { content: "↗"; font-family: 'Inter', sans-serif; font-size: 9px; }
+
+  .target-line {
+    margin: 9px 0 0 29px; font-size: 10px; color: var(--muted);
+    display: flex; gap: 6px; align-items: flex-start;
+  }
+  .target-line .mono { color: #333; font-size: 9.5px; word-break: break-word; }
+
+  .note {
+    margin: 10px 0 0 29px; border-left: 2px solid var(--brand);
+    background: var(--brand-soft); border-radius: 0 7px 7px 0;
+    padding: 6px 9px; font-size: 10px; color: #57301A; line-height: 1.45;
+  }
+  .note strong { font-weight: 700; }
+
+  details.card-details { margin: 10px 0 0 29px; }
+  details.card-details summary {
+    list-style: none; cursor: pointer; font-size: 10px; font-weight: 700;
+    color: var(--brand-dark); display: inline-flex; align-items: center; gap: 5px;
+    user-select: none;
+  }
+  details.card-details summary::-webkit-details-marker { display: none; }
+  details.card-details summary::before { content: "+"; font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  details.card-details[open] summary::before { content: "−"; }
+  .criteria { margin: 7px 0 0 13px; padding: 0; list-style: none; }
+  .criteria li { position: relative; padding-left: 15px; font-size: 10.5px; color: #3C3C3C; line-height: 1.45; margin-bottom: 3px; }
+  .criteria li::before { content: "□"; position: absolute; left: 0; color: var(--brand); font-size: 10px; top: 0; }
+
+  /* ---------- foundations ---------- */
+  .foundation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .foundation {
+    border: 1.5px solid var(--line); border-radius: 12px; background: #fff;
+    padding: 13px; display: flex; gap: 11px; align-items: flex-start;
+    position: relative;
+  }
+  .foundation::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 12px 0 0 12px; background: var(--todo); }
+  .foundation[data-status="done"]::before { background: var(--done); }
+  .foundation[data-status="progress"]::before { background: var(--progress); }
+  .foundation[data-status="review"]::before { background: var(--review); }
+  .foundation .f-body { flex: 1; min-width: 0; }
+  .foundation h4 { font-size: 12.5px; letter-spacing: -.01em; }
+  .foundation p { font-size: 10.5px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+  .foundation .f-target { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #4A4A4A; margin-top: 6px; word-break: break-word; }
+  .foundation .status-select { padding: 4px 23px 4px 8px; font-size: 9px; }
+
+  /* ---------- decisions ---------- */
+  .decision-layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 14px; align-items: start; }
+  .panel {
+    border: 1.5px solid var(--line); border-radius: var(--radius); background: #fff;
+    padding: 16px;
+  }
+  .panel h3 { font-size: 13px; margin-bottom: 3px; }
+  .panel .panel-sub { font-size: 10.5px; color: var(--muted); margin-bottom: 12px; }
+  .decision {
+    display: flex; gap: 9px; padding: 9px 0; border-top: 1px solid #E6E0D6;
+    align-items: flex-start;
+  }
+  .decision:first-of-type { border-top: 0; padding-top: 0; }
+  .decision input[type="checkbox"] {
+    appearance: none; width: 16px; height: 16px; border: 1.5px solid var(--line);
+    border-radius: 4px; background: #fff; flex-shrink: 0; margin-top: 2px; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .decision input[type="checkbox"]:checked { background: var(--brand); border-color: var(--line); }
+  .decision input[type="checkbox"]:checked::after { content: "✓"; color: #fff; font-size: 11px; font-weight: 800; line-height: 1; }
+  .decision label { font-size: 11px; font-weight: 600; cursor: pointer; }
+  .decision p { font-size: 10px; color: var(--muted); margin-top: 1px; line-height: 1.45; }
+  .decision-resolved label { text-decoration: line-through; color: var(--muted); }
+  .decision-count { font-size: 10px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; margin-left: auto; }
+
+  .gap-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .gap {
+    border: 1px solid #D5CEC2; border-radius: 7px; background: #FFFDF8;
+    padding: 5px 8px; font-size: 10px; color: #454545;
+  }
+  .gap strong { color: var(--brand-dark); }
+  .gap-note { margin-top: 12px; border-left: 2px solid var(--line); padding-left: 9px; font-size: 10px; color: var(--muted); line-height: 1.5; }
+
+  /* ---------- tokens ---------- */
+  .token-panel { border: 1.5px solid var(--line); border-radius: var(--radius); background: #fff; padding: 16px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 15px; }
+  .swatch-item { display: flex; align-items: center; gap: 6px; font-size: 10px; }
+  .swatch { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--line); display: inline-block; }
+  .swatch-item .mono { font-size: 9px; color: var(--muted); }
+  .token-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+  .type-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 1px solid #E6E0D6; padding: 5px 0; }
+  .type-row:first-child { border-top: 0; }
+  .type-row span { font-size: 10px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+  .rule-list { font-size: 10.5px; color: #3F3F3F; display: grid; gap: 5px; }
+  .rule-list div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #E6E0D6; padding-top: 5px; }
+  .rule-list div:first-child { border-top: 0; padding-top: 0; }
+  .rule-list b { font-weight: 600; }
+  .rule-list .mono { color: var(--muted); font-size: 9.5px; }
+
+  /* ---------- footer / toast ---------- */
+  .page-foot {
+    border-top: 2px solid var(--line); background: #FFFDF9;
+    padding: 22px 0 34px; margin-top: 20px;
+  }
+  .foot-grid { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  .foot-grid p { font-size: 10.5px; color: var(--muted); max-width: 620px; }
+  .foot-grid code { font-size: 9.5px; background: var(--soft); padding: 2px 5px; border-radius: 4px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px);
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px;
+    font-size: 12px; opacity: 0; pointer-events: none; transition: all .2s ease; z-index: 100;
+    border: 1.5px solid #fff; box-shadow: var(--shadow-sm);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 1080px) {
+    .stages { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .hero-grid { grid-template-columns: 1fr; align-items: start; }
+    .statboard { max-width: 520px; }
+  }
+  @media (max-width: 760px) {
+    .wrap { width: min(var(--max), calc(100% - 26px)); }
+    .screen-grid, .foundation-grid, .decision-layout, .token-grid { grid-template-columns: 1fr; }
+    .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .screen-card { padding: 13px 12px 11px; }
+    .chips, .frame-row, .target-line, .note, details.card-details { margin-left: 0; }
+    .card-top { flex-wrap: wrap; }
+    .status-select { margin-left: 29px; }
+    .toolbar-inner { gap: 7px; }
+    .search { flex-basis: 100%; }
+    .toolbar .select { flex: 1; min-width: 0; }
+    .big-progress strong { font-size: 40px; }
+  }
+  @media print {
+    .toolbar, .top-actions, .status-select, details.card-details summary, .toast { display: none !important; }
+    body { background: #fff; }
+    .page-head { background: #fff; }
+    .screen-card, .stage, .panel, .token-panel { break-inside: avoid; box-shadow: none; }
+    main { padding: 10px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <div class="wrap">
+    <div class="topline">
+      <div class="brandlock">
+        <div class="brandmark">X</div>
+        <div>
+          <strong>Xendbox mobile app</strong>
+          <span>Figma section 6362:2549 · screen build tracker</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a class="pill-link" id="figmaSectionLink" href="https://www.figma.com/design/nDfgidvF9asWQxNMpbtpNk/?node-id=6362-2549" target="_blank" rel="noopener">Open Figma section ↗</a>
+        <button class="btn solid" id="copySummary" type="button">Copy status summary</button>
+      </div>
+    </div>
+
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">Implementation inventory</div>
+        <h1>Every screen, <em>one source of truth.</em></h1>
+        <p class="lede">
+          A working map of the Xendbox App Figma section, grouped by user flow and build stage.
+          Update each screen's status as it lands. The counts, flow totals and stage progress update automatically.
+        </p>
+        <div class="meta-row">
+          <span><strong>30</strong> screens &amp; overlays</span>
+          <span><strong>40</strong> Figma frames reconciled</span>
+          <span><strong>5</strong> user flows</span>
+          <span>Updated <strong>5 Nov 2026</strong></span>
+        </div>
+      </div>
+
+      <aside class="statboard" aria-label="Overall build progress">
+        <div class="statboard-head">
+          <h2>Screen completion</h2>
+          <span id="stat-percent-label">0%</span>
+        </div>
+        <div class="big-progress"><strong id="stat-percent">0%</strong><span>of screens done</span></div>
+        <div class="bar"><i id="stat-bar"></i></div>
+        <div class="stat-grid">
+          <div class="stat done"><b id="stat-done">0</b><span>Done</span></div>
+          <div class="stat progress"><b id="stat-progress">0</b><span>In progress</span></div>
+          <div class="stat todo"><b id="stat-todo">0</b><span>Not started</span></div>
+          <div class="stat"><b id="stat-other">0</b><span>Review / blocked</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</header>
+
+<nav class="toolbar" aria-label="Filter screens">
+  <div class="wrap toolbar-inner">
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Search screen, route, frame ID or requirement…" aria-label="Search screens">
+    </label>
+    <select class="select" id="flowFilter" aria-label="Filter by flow">
+      <option value="">All flows</option>
+    </select>
+    <select class="select" id="stageFilter" aria-label="Filter by build stage">
+      <option value="">All stages</option>
+    </select>
+    <select class="select" id="statusFilter" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      <option value="todo">Not started</option>
+      <option value="progress">In progress</option>
+      <option value="review">In review</option>
+      <option value="done">Done</option>
+      <option value="blocked">Blocked</option>
+    </select>
+    <button class="btn" id="toggleDetails" type="button">Expand details</button>
+    <button class="btn icon-only" id="clearFilters" type="button" title="Clear filters">✕</button>
+    <button class="btn icon-only" id="resetStatuses" type="button" title="Reset local status changes">↺</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section class="section-block" id="stages">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Build order</div>
+        <h2>Stages</h2>
+        <p>Implementation is staged so each flow is testable before the next begins. Stage progress follows screen status below.</p>
+      </div>
+      <span class="count-chip">7 stages</span>
+    </div>
+    <div class="stages" id="stageGrid"></div>
+  </section>
+
+  <section class="section-block" id="screens">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Screen inventory</div>
+        <h2>Work by user flow</h2>
+        <p>Each card links to its Figma frame(s), target file, acceptance criteria and any design caveat. Overlays are treated as sheets, not routes.</p>
+      </div>
+      <span class="count-chip" id="visible-count">30 screens</span>
+    </div>
+    <div id="flowContainer"></div>
+  </section>
+
+  <section class="section-block" id="foundations">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Cross-cutting work</div>
+        <h2>Foundations &amp; shared components</h2>
+        <p>Design-system pieces used by multiple screens. These are tracked separately from the screen count.</p>
+      </div>
+      <span class="count-chip" id="foundation-count">0 / 10 done</span>
+    </div>
+    <div class="foundation-grid" id="foundationGrid"></div>
+  </section>
+
+  <section class="section-block" id="decisions">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Before build</div>
+        <h2>Open decisions &amp; coverage gaps</h2>
+        <p>Tick a decision once it is settled. Gaps are flows referenced by the UI but not designed in this Figma section.</p>
+      </div>
+      <span class="count-chip" id="decision-count">0 / 10 resolved</span>
+    </div>
+
+    <div class="decision-layout">
+      <div class="panel">
+        <h3>Decisions to confirm</h3>
+        <p class="panel-sub">Recommended defaults are shown; change them before the related stage starts.</p>
+        <div id="decisionList"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Not designed yet</h3>
+        <p class="panel-sub">Use reusable placeholders or local-only states until designs arrive.</p>
+        <div class="gap-list">
+          <span class="gap"><strong>Auth:</strong> Forgot password / reset</span>
+          <span class="gap"><strong>Profile:</strong> Personal info</span>
+          <span class="gap"><strong>Orders:</strong> Incomplete deliveries</span>
+          <span class="gap"><strong>Support:</strong> Dispute resolution</span>
+          <span class="gap"><strong>Legal:</strong> Terms &amp; privacy</span>
+          <span class="gap"><strong>Support:</strong> FAQ</span>
+          <span class="gap"><strong>Delivery:</strong> Schedule date/time picker</span>
+          <span class="gap"><strong>Wallet:</strong> Top-up confirmation</span>
+          <span class="gap"><strong>Lists:</strong> Empty / loading / error states</span>
+          <span class="gap"><strong>Map:</strong> Real provider integration</span>
+        </div>
+        <p class="gap-note">
+          Also missing from the section: OTP resend/error states, rider-offer timeout, notification detail, and any
+          empty state for recipients, orders, transactions and notifications.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-block" id="tokens">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Reference</div>
+        <h2>Design tokens observed in the section</h2>
+        <p>Use these while wiring the theme. Current app theme is still the pre-design blue-grey palette.</p>
+      </div>
+      <span class="count-chip">Figma-derived</span>
+    </div>
+    <div class="token-panel">
+      <div class="swatches">
+        <span class="swatch-item"><span class="swatch" style="background:#FF6A00"></span>Brand <span class="mono">#FF6A00</span></span>
+        <span class="swatch-item"><span class="swatch" style="background:#0A0A0A"></span>Ink <span class="mono">#000000</span></span>
+        <span class="swatch-item"><span class="swatch" style="background:#FFFFFF"></span>Surface <span class="mono">#FFFFFF</span></span>
+        <span class="swatch-item"><span class="swatch" style="background:#2FC053"></span>Success <span class="mono">#2FC053</span></span>
+        <span class="swatch-item"><span class="swatch" style="background:#F14141"></span>Danger <span class="mono">#F14141</span></span>
+        <span class="swatch-item"><span class="swatch" style="background:#FFCC00"></span>Warning <span class="mono">#FFCC00</span></span>
+        <span class="swatch-item"><span class="swatch" style="background:#292556"></span>Map ink <span class="mono">#292556</span></span>
+        <span class="swatch-item"><span class="swatch" style="background:#7C3AED"></span>Accent <span class="mono">#7C3AED</span></span>
+        <span class="swatch-item"><span class="swatch" style="background:#FFF3EB"></span>Brand tint <span class="mono">#FFF3EB</span></span>
+        <span class="swatch-item"><span class="swatch" style="background:#666666"></span>Muted <span class="mono">#666666</span></span>
+      </div>
+      <div class="token-grid">
+        <div>
+          <div class="type-row"><b style="font-size:20px;font-weight:700">Display</b><span>Inter 700 · 32</span></div>
+          <div class="type-row"><b style="font-size:16px;font-weight:600">Heading</b><span>Inter 600 · 24</span></div>
+          <div class="type-row"><b style="font-size:14px;font-weight:600">Section</b><span>Inter 600 · 18</span></div>
+          <div class="type-row"><b style="font-size:13px;font-weight:500">Body</b><span>Inter 500 · 16</span></div>
+          <div class="type-row"><b style="font-size:12px;font-weight:400">Label / input</b><span>Inter 400 · 14</span></div>
+          <div class="type-row"><b style="font-size:10px;font-weight:400">Caption / nav</b><span>Inter 400 · 12 / 10</span></div>
+        </div>
+        <div class="rule-list">
+          <div><span>Frame width</span><b class="mono">375px</b></div>
+          <div><span>Content width</span><b class="mono">343px</b></div>
+          <div><span>Screen gutter</span><b class="mono">16px</b></div>
+          <div><span>Input radius</span><b class="mono">8px</b></div>
+          <div><span>Card / sheet radius</span><b class="mono">16px</b></div>
+          <div><span>Primary CTA height</span><b class="mono">47px</b></div>
+          <div><span>Hard shadow</span><b class="mono">4px 4px 0 #000</b></div>
+          <div><span>Bottom nav</span><b class="mono">312 × 49</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="page-foot">
+  <div class="wrap foot-grid">
+    <p>
+      <strong>How to update:</strong> change a status directly on a card; it is saved in this browser under
+      <code>xendbox-screen-tracker-v1</code>. For a permanent repo update, edit the <code>status</code> value in the
+      <code>SCREENS</code> array in this file, or copy the status summary and paste it into the build notes.
+      “↺” clears local overrides; “Expand details” opens every checklist.
+    </p>
+    <a class="pill-link" href="https://www.figma.com/design/nDfgidvF9asWQxNMpbtpNk/?node-id=6362-2549" target="_blank" rel="noopener">Figma source ↗</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const FIGMA_FILE = "nDfgidvF9asWQxNMpbtpNk";
+const STORE_KEY = "xendbox-screen-tracker-v1";
+const DECISION_KEY = "xendbox-screen-decisions-v1";
+
+const FLOWS = {
+  auth: {
+    num: "01",
+    label: "Onboarding & auth",
+    blurb: "Launch, role choice, account creation, verification and login."
+  },
+  setup: {
+    num: "02",
+    label: "Home & delivery setup",
+    blurb: "Home entry point, order details, pickup/dropoff, recipient and option sheets."
+  },
+  dispatch: {
+    num: "03",
+    label: "Dispatch & payment",
+    blurb: "Price offer, rider search, offers, order summary, payment and success."
+  },
+  tracking: {
+    num: "04",
+    label: "Tracking & completion",
+    blurb: "Live delivery progress for home and station handoffs, then rating."
+  },
+  account: {
+    num: "05",
+    label: "Account & activity",
+    blurb: "Profile, wallet, ledgers, order history and notifications."
+  }
+};
+
+const STAGES = {
+  1: { name: "Auth & UI foundation", desc: "Theme, primitives, icons, Login and OTP.", short: "Auth foundation" },
+  2: { name: "App shell & Home", desc: "Bottom tabs, Home and tracked-order entry.", short: "Shell & Home" },
+  3: { name: "Create order & pickup", desc: "Order form, pickup modes, pickers and recipients.", short: "Order setup" },
+  4: { name: "Dispatch & payment", desc: "Bidding, search, offers, summary and success.", short: "Payment" },
+  5: { name: "Tracking & orders", desc: "Live tracking, rating, order history and notifications.", short: "Tracking" },
+  6: { name: "Wallet & profile", desc: "Profile, wallet, top-up and transactions.", short: "Wallet" },
+  7: { name: "QA, docs & release", desc: "Device QA, Storybook coverage, docs and release pass.", short: "QA & docs" }
+};
+
+const STATUS_LABELS = {
+  todo: "Not started",
+  progress: "In progress",
+  review: "In review",
+  done: "Done",
+  blocked: "Blocked"
+};
+
+const SCREENS = [
+  {
+    id: "splash",
+    title: "Splash",
+    flow: "auth",
+    stage: 1,
+    status: "progress",
+    desc: "Brand launch screen while fonts and the preview session resolve.",
+    frames: [{ id: "6131:87", label: "Splash screen" }],
+    target: "src/features/splash/SplashScreen.tsx",
+    criteria: [
+      "Match the Xendbox logotype, tagline and orange/white composition at 375×812.",
+      "Respect device safe areas instead of Figma’s status-bar frame.",
+      "Keep the bootstrap hand-off timing and avoid a flash after session restore.",
+      "Add the default state to Storybook."
+    ],
+    note: "An existing splash screen predates this section. Restyle rather than rebuild."
+  },
+  {
+    id: "user-type",
+    title: "User type",
+    flow: "auth",
+    stage: 1,
+    status: "done",
+    desc: "First-run role chooser for Individual/Merchant, Rider and Partner.",
+    frames: [{ id: "6136:204", label: "User type" }],
+    target: "src/features/auth/UserTypeScreen.tsx",
+    criteria: [
+      "Render the three role groups with titles, descriptions and icons.",
+      "Individual/Merchant opens account creation; Rider/Partner keep preview sign-in.",
+      "Provide the hidden long-press preview picker for internal QA.",
+      "Support small-height devices without clipping."
+    ]
+  },
+  {
+    id: "signup-individual",
+    title: "Individual sign up",
+    flow: "auth",
+    stage: 1,
+    status: "done",
+    desc: "Consumer account creation with terms accepted by default.",
+    frames: [{ id: "6136:126", label: "Individual Sign Up" }],
+    target: "src/features/auth/AccountCreationScreen.tsx — accountType=\"individual\"",
+    criteria: [
+      "Name, email, Nigerian phone and password fields with local validation.",
+      "Password reveal, terms toggle and hard-shadow Create Account CTA.",
+      "Google button, Log In footer and keyboard-safe scrolling.",
+      "Submit continues to the authenticated preview session."
+    ],
+    note: "Implemented and verified at 375×812 and 320px. OTP insertion is still pending."
+  },
+  {
+    id: "signup-merchant",
+    title: "Merchant sign up",
+    flow: "auth",
+    stage: 1,
+    status: "done",
+    desc: "Merchant account creation with business name and unchecked terms.",
+    frames: [{ id: "6150:53056", label: "Merchant Sign Up" }],
+    target: "src/features/auth/AccountCreationScreen.tsx — accountType=\"merchant\"",
+    criteria: [
+      "Use Business Name in place of Name and prefill demo merchant identity.",
+      "Start with the terms checkbox unchecked.",
+      "Keep all validation, reveal, Google and footer behaviour shared with Individual.",
+      "Show the Individual and Merchant stories side by side."
+    ]
+  },
+  {
+    id: "otp",
+    title: "Validate OTP",
+    flow: "auth",
+    stage: 1,
+    status: "done",
+    desc: "Six-digit verification step after account creation.",
+    frames: [{ id: "6150:53001", label: "Sign Up — Validate OTP" }],
+    target: "src/features/auth/ValidateOtpScreen.tsx",
+    criteria: [
+      "Six OTP inputs with auto-advance, backspace and paste handling.",
+      "Resend link plus countdown and inline success/error messaging.",
+      "Validate, show loading, then open the Home tab shell.",
+      "Back navigation returns to account creation without losing entered values."
+    ],
+    note: "Pending decision: insert after both Individual and Merchant sign-up before preview sign-in."
+  },
+  {
+    id: "login",
+    title: "Log in",
+    flow: "auth",
+    stage: 1,
+    status: "done",
+    desc: "Returning-user email and password entry.",
+    frames: [{ id: "6143:52665", label: "Log in" }],
+    target: "src/features/auth/LoginScreen.tsx",
+    criteria: [
+      "Email and password fields with reveal, validation and loading state.",
+      "Forgot Password entry point and preview-compatible submit.",
+      "Footer link to account creation; back navigation to User type.",
+      "Add default, error and loading stories."
+    ],
+    note: "Password reset is not designed in this section; wire a placeholder route or local notice."
+  },
+  {
+    id: "home",
+    title: "Home",
+    flow: "setup",
+    stage: 2,
+    status: "done",
+    desc: "Consumer/merchant dashboard with tracked order, promo and recent deliveries.",
+    frames: [{ id: "6189:53822", label: "Home" }],
+    target: "src/features/home/ConsumerHomeScreen.tsx + navigation/AppTabs.tsx",
+    criteria: [
+      "Greeting, wallet balance, order-ID tracking input and Track action.",
+      "Drone-delivery promo card with Coming soon badge and Send a parcel CTA.",
+      "Active delivery card with five-stage progress and order summary.",
+      "Recent delivery list with See all, plus the floating bottom nav.",
+      "Role-aware provider data for consumer and merchant."
+    ],
+    note: "Wallet shows ₦5,000 here but ₦5,300 in Wallet and ₦0 in Order summary. Normalize via mock store."
+  },
+  {
+    id: "create-order",
+    title: "Create order",
+    flow: "setup",
+    stage: 3,
+    status: "done",
+    desc: "Sender and parcel details, insurance and fragile handling.",
+    frames: [
+      { id: "7418:4522", label: "Canonical — Item Value" },
+      { id: "7228:18779", label: "Individual variant" },
+      { id: "7239:24992", label: "Merchant variant" }
+    ],
+    target: "src/features/orders/CreateOrderScreen.tsx",
+    criteria: [
+      "Prefill sender name and phone from the active account/role.",
+      "Item name, canonical Item Value field, insurance Yes/No and +10% note.",
+      "Fragile package toggle, declared ₦0 value and Continue validation.",
+      "Show the 81/262 creation progress segment.",
+      "Scroll safely with the keyboard and keep the fixed CTA visible."
+    ],
+    note: "Use 7418:4522 as canonical because it includes Item Value; role variants only change prefills."
+  },
+  {
+    id: "pickup-home",
+    title: "Pickup & dropoff — home delivery",
+    flow: "setup",
+    stage: 3,
+    status: "done",
+    desc: "Recipient, vehicle and address selection for door-to-door delivery.",
+    frames: [
+      { id: "7228:18864", label: "Merchant — address search open" },
+      { id: "7239:21740", label: "Individual — address search open" },
+      { id: "7228:18973", label: "Merchant — filled" },
+      { id: "7239:21837", label: "Individual — filled" }
+    ],
+    target: "src/features/orders/PickupDetailsScreen.tsx — home mode",
+    criteria: [
+      "Home delivery / Pickup station segmented control.",
+      "Recipient name and Nigerian phone fields with frequent-customer shortcut.",
+      "Car / Bike / Van vehicle selector and pickup/dropoff address fields.",
+      "Open the address picker sheet and return selected addresses.",
+      "Save frequent customer for merchants; Add stops for individuals.",
+      "Continue validates recipient, phone, vehicle and both locations."
+    ],
+    note: "Merchant frames show Save frequent customer; the individual frame shows Add stops. Keep both as configurable actions."
+  },
+  {
+    id: "pickup-station",
+    title: "Pickup & dropoff — station",
+    flow: "setup",
+    stage: 3,
+    status: "done",
+    desc: "Send to a pickup station near the recipient.",
+    frames: [
+      { id: "7238:20372", label: "Merchant — station mode" },
+      { id: "7239:22622", label: "Merchant — selected customer" },
+      { id: "7239:21902", label: "Individual — station mode" },
+      { id: "7239:20528", label: "Station picker open" }
+    ],
+    target: "src/features/orders/PickupDetailsScreen.tsx — station mode",
+    criteria: [
+      "Reuse the recipient and vehicle sections from home delivery.",
+      "Station field opens the station picker sheet.",
+      "Show selected station and continue validation.",
+      "Support merchant frequent-customer prefill.",
+      "Keep the 133/262 pickup-details progress segment."
+    ],
+    note: "The design duplicates the station layout across merchant/individual states; one screen with props is enough."
+  },
+  {
+    id: "address-picker",
+    title: "Address picker",
+    flow: "setup",
+    stage: 3,
+    status: "done",
+    desc: "Searchable address sheet used by delivery and recipient forms.",
+    frames: [
+      { id: "7228:18864", label: "Inside pickup details" },
+      { id: "7239:21740", label: "Individual pickup details" },
+      { id: "6317:2414", label: "Add customer" }
+    ],
+    target: "src/features/orders/components/AddressPickerSheet.tsx",
+    criteria: [
+      "Search field with State, City and Address inputs.",
+      "Done returns a normalized address object; backdrop/cancel discards.",
+      "Keyboard avoidance, loading and no-results state.",
+      "Reusable from pickup details and Add customer."
+    ]
+  },
+  {
+    id: "station-picker",
+    title: "Station picker",
+    flow: "setup",
+    stage: 3,
+    status: "done",
+    desc: "Search and select a pickup station close to the recipient.",
+    frames: [{ id: "7239:20528", label: "Select a pickup station" }],
+    target: "src/features/orders/components/StationPickerSheet.tsx",
+    criteria: [
+      "Search by station name or location.",
+      "Rows show city/name, full address and a selected state.",
+      "Done returns the selected station; close cancels.",
+      "Include empty and loading states."
+    ],
+    note: "Design shows Lagos and Abuja stations; keep the copy as mock data."
+  },
+  {
+    id: "options-menu",
+    title: "Delivery options menu",
+    flow: "setup",
+    stage: 3,
+    status: "done",
+    desc: "Bottom sheet for scheduling or saving an incomplete delivery.",
+    frames: [{ id: "7239:22426", label: "Menu" }],
+    target: "src/features/orders/components/DeliveryOptionsSheet.tsx",
+    criteria: [
+      "Schedule delivery and Save to Incomplete deliveries actions.",
+      "Sheet dismissal by backdrop and close control.",
+      "Schedule opens the date/time placeholder until designed.",
+      "Do not add a separate route for this menu."
+    ]
+  },
+  {
+    id: "frequent-customers",
+    title: "Frequent customers",
+    flow: "setup",
+    stage: 3,
+    status: "done",
+    desc: "Merchant recipient picker opened from pickup details.",
+    frames: [{ id: "7239:22818", label: "Frequent customers" }],
+    target: "src/features/orders/components/FrequentCustomersSheet.tsx",
+    criteria: [
+      "Search by customer name, phone or address.",
+      "Alphabetical groups with initial avatars.",
+      "Selecting a customer fills recipient name, phone and address.",
+      "Done closes the sheet; include an empty state."
+    ],
+    note: "This is an overlay, not a separate screen. Reuse the saved-recipient data model."
+  },
+  {
+    id: "saved-recipients",
+    title: "Saved recipients",
+    flow: "setup",
+    stage: 3,
+    status: "todo",
+    desc: "Address-book list for quickly reusing recipients.",
+    frames: [{ id: "6316:1520", label: "Saved Recipient" }],
+    target: "src/features/recipients/SavedRecipientsScreen.tsx",
+    criteria: [
+      "Header, intro copy, Add action and recipient rows with initials.",
+      "Selecting a recipient returns it to the active order flow.",
+      "Add opens Add customer; support edit/delete affordance.",
+      "Provide empty and loading states."
+    ]
+  },
+  {
+    id: "add-customer",
+    title: "Add customer",
+    flow: "setup",
+    stage: 3,
+    status: "todo",
+    desc: "Create a saved recipient with name, phone and address.",
+    frames: [
+      { id: "6316:2723", label: "Add customers" },
+      { id: "6317:2414", label: "Address picker state" }
+    ],
+    target: "src/features/recipients/AddCustomerScreen.tsx",
+    criteria: [
+      "Name, +234 phone and address fields with validation.",
+      "Address field opens the shared address picker.",
+      "Save returns to the recipient list and persists the record.",
+      "Back discards or confirms unsaved changes."
+    ]
+  },
+  {
+    id: "price-bid",
+    title: "Offer your price",
+    flow: "dispatch",
+    stage: 4,
+    status: "done",
+    desc: "Set a courier price before searching for riders.",
+    frames: [{ id: "7424:5651", label: "Price Bidding" }],
+    target: "src/features/orders/PriceBidScreen.tsx",
+    criteria: [
+      "Display the recommended ₦4,500 starting offer.",
+      "Increment/decrement controls update the offer by ₦100 with a floor.",
+      "Find a courier validates and starts rider search.",
+      "Show insufficient/too-low price feedback if defined by API."
+    ]
+  },
+  {
+    id: "searching",
+    title: "Searching for riders",
+    flow: "dispatch",
+    stage: 4,
+    status: "done",
+    desc: "Live search state while riders receive the request.",
+    frames: [{ id: "7427:5741", label: "Searching for riders nearby" }],
+    target: "src/features/orders/SearchingForRiderScreen.tsx",
+    criteria: [
+      "Animated searching indicator and status copy.",
+      "Offer card with ±100 price controls and Change price.",
+      "Show pickup and drop-off addresses.",
+      "Cancel returns to order setup without losing the draft.",
+      "Add timeout/no-riders state."
+    ],
+    note: "Design names this frame Order summary loading, but its content is the rider-search state."
+  },
+  {
+    id: "rider-offers",
+    title: "Rider offers",
+    flow: "dispatch",
+    stage: 4,
+    status: "done",
+    desc: "Incoming courier offers with countdown and accept/decline.",
+    frames: [{ id: "7442:4596", label: "Four offer variants" }],
+    target: "src/features/orders/RiderOffersScreen.tsx",
+    criteria: [
+      "Offer cards show vehicle, model, rider name, rating, price, ETA and distance.",
+      "Countdown timer per offer with expired state.",
+      "Decline dismisses an offer; Accept advances to order summary.",
+      "Support zero offers and multiple simultaneous offers."
+    ],
+    note: "The frame is labelled Order summary loading but contains four rider-offer cards."
+  },
+  {
+    id: "order-summary",
+    title: "Order summary & payment",
+    flow: "dispatch",
+    stage: 4,
+    status: "done",
+    desc: "Payment method, discount, breakdown and pickup-code notice.",
+    frames: [
+      { id: "6196:56864", label: "Default" },
+      { id: "6196:57424", label: "Paying / loading" },
+      { id: "7201:6571", label: "Insufficient balance" }
+    ],
+    target: "src/features/payment/OrderSummaryScreen.tsx",
+    criteria: [
+      "Wallet and debit/credit card selectors, including Monnify copy.",
+      "Discount code input and Apply state.",
+      "Delivery fee, discount and total breakdown; pickup-code notice.",
+      "Pay CTA with processing state, then success.",
+      "Insufficient wallet error with Fund your wallet action."
+    ],
+    note: "Use one normalized wallet balance. The error frame shows ₦0 while Home shows ₦5,000; keep a dev override for the error story."
+  },
+  {
+    id: "order-success",
+    title: "Order success",
+    flow: "dispatch",
+    stage: 4,
+    status: "done",
+    desc: "Confirmation with order ID, ETA, driver and pickup code.",
+    frames: [{ id: "6196:57079", label: "Order success" }],
+    target: "src/features/orders/OrderSuccessScreen.tsx",
+    criteria: [
+      "Success illustration, order number, ETA and vehicle.",
+      "Driver name/ID and pickup code with sent-to-recipient note.",
+      "Track delivery opens live tracking for the created order.",
+      "Hide back navigation that could duplicate an order."
+    ]
+  },
+  {
+    id: "tracking-home",
+    title: "Live tracking — home delivery",
+    flow: "tracking",
+    stage: 5,
+    status: "todo",
+    desc: "Map-first live status for door-to-door delivery.",
+    frames: [{ id: "6197:57545", label: "Live tracking (home delivery)" }],
+    target: "src/features/tracking/LiveTrackingScreen.tsx — home mode",
+    criteria: [
+      "Map region with route/vehicle marker and driver card.",
+      "Order number, ETA and five-stage progress: Confirmed, Picked up, In transit, Delivered, Ongoing.",
+      "Live status updates and call/message affordances if supported.",
+      "Fallback layout when map tiles fail."
+    ],
+    note: "Use a static MapPreview asset for the first pass; real provider integration is a later stage."
+  },
+  {
+    id: "tracking-station",
+    title: "Live tracking — pickup station",
+    flow: "tracking",
+    stage: 5,
+    status: "todo",
+    desc: "Station handoff tracking with arrival and collection states.",
+    frames: [{ id: "6198:58018", label: "Live tracking (pickup station)" }],
+    target: "src/features/tracking/LiveTrackingScreen.tsx — station mode",
+    criteria: [
+      "Map and driver card shared with home tracking.",
+      "Stage progress: Confirmed, Picked up, In transit, Arrived at station, Collected.",
+      "Surface pickup code and recipient-notified state.",
+      "Handle collected completion and rating prompt."
+    ]
+  },
+  {
+    id: "rating",
+    title: "Rate this delivery",
+    flow: "tracking",
+    stage: 5,
+    status: "todo",
+    desc: "Overlay for rating the rider after completion.",
+    frames: [{ id: "6746:3401", label: "Rating" }],
+    target: "src/features/tracking/components/RatingSheet.tsx",
+    criteria: [
+      "Rating sheet over tracking with 5-star selector.",
+      "Submit shows the thank-you confirmation state.",
+      "Allow dismiss/skip without blocking order completion.",
+      "Persist the rating against the order locally."
+    ],
+    note: "Treat as an overlay on tracking, not a separate route."
+  },
+  {
+    id: "profile",
+    title: "Profile",
+    flow: "account",
+    stage: 6,
+    status: "todo",
+    desc: "Account hub for settings, saved info and support.",
+    frames: [
+      { id: "6499:2302", label: "Individual account" },
+      { id: "7447:4774", label: "Merchant account" }
+    ],
+    target: "src/features/account/ProfileScreen.tsx",
+    criteria: [
+      "Avatar, name, account type and bottom navigation.",
+      "Account, Security & Preferences and Saved Info groups.",
+      "Face ID/fingerprint, push notification and dark-mode toggles.",
+      "Links for personal info, incomplete deliveries, dispute, terms, privacy, FAQ.",
+      "Rider Mode / Partner Mode affordances."
+    ],
+    note: "Merchant variant adds Frequent customers. Several linked destinations are not designed; route to placeholders."
+  },
+  {
+    id: "wallet",
+    title: "Wallet",
+    flow: "account",
+    stage: 6,
+    status: "todo",
+    desc: "Balance, top-up entry and recent wallet activity.",
+    frames: [{ id: "6499:2245", label: "Wallet" }],
+    target: "src/features/wallet/WalletScreen.tsx",
+    criteria: [
+      "Balance card, Top up CTA and minimum ₦1,000 validation.",
+      "Payment method selector with Monnify card option.",
+      "Transaction history link and recent transaction rows.",
+      "Bottom navigation and normalized balance source."
+    ],
+    note: "No top-up confirmation screen exists. Add a local confirmation state or placeholder route."
+  },
+  {
+    id: "transactions",
+    title: "Transaction history",
+    flow: "account",
+    stage: 6,
+    status: "todo",
+    desc: "Filterable ledger of deliveries, top-ups and refunds.",
+    frames: [{ id: "6249:59357", label: "Transaction history" }],
+    target: "src/features/wallet/TransactionHistoryScreen.tsx",
+    criteria: [
+      "All / Deliveries / Top ups / Refunds filter tabs.",
+      "Group rows by month with signed amounts and colour.",
+      "Open a transaction detail or related order where applicable.",
+      "Provide empty, loading and error states."
+    ]
+  },
+  {
+    id: "order-history",
+    title: "Order history",
+    flow: "account",
+    stage: 5,
+    status: "todo",
+    desc: "All orders with delivery-mode and failed filters.",
+    frames: [{ id: "6249:59532", label: "Order history" }],
+    target: "src/features/orders/OrderHistoryScreen.tsx",
+    criteria: [
+      "All / Home / Station / Failed filter tabs.",
+      "Month grouping, order number, route and timestamp.",
+      "Status chips for Created, Assigned, In Transit, Delivered, Failed, Collected.",
+      "Open Order details; include empty/loading states and bottom nav."
+    ]
+  },
+  {
+    id: "order-details",
+    title: "Order details",
+    flow: "account",
+    stage: 5,
+    status: "todo",
+    desc: "Detail view for a past or active order.",
+    frames: [{ id: "6270:1008", label: "Order details" }],
+    target: "src/features/orders/OrderDetailsScreen.tsx",
+    criteria: [
+      "Order number, route, timestamp and status.",
+      "Full details for recipient, phone, vehicle, amount and payment method.",
+      "Track delivery CTA for active orders.",
+      "Reuse the order model from history and tracking."
+    ]
+  },
+  {
+    id: "notifications",
+    title: "Notifications",
+    flow: "account",
+    stage: 5,
+    status: "todo",
+    desc: "Grouped delivery and wallet notifications with unread state.",
+    frames: [{ id: "6502:3414", label: "Notification" }],
+    target: "src/features/notifications/NotificationsScreen.tsx",
+    criteria: [
+      "Mark as Read action and unread counter.",
+      "Today/Yesterday grouping with title, body and timestamp.",
+      "Read/unread visual states and per-item read action.",
+      "Deep-link order notifications to tracking or order details.",
+      "Provide empty and loading states."
+    ]
+  }
+];
+
+const FOUNDATIONS = [
+  {
+    id: "foundation-theme",
+    title: "Figma theme tokens",
+    status: "done",
+    target: "src/shared/theme/index.ts",
+    desc: "Replace the blue-grey starter palette with the orange, black, white, green and red tokens used across the section. Add hard-shadow and 343px content tokens."
+  },
+  {
+    id: "foundation-buttons",
+    title: "Button variants",
+    status: "done",
+    target: "src/shared/components/Button/Button.tsx",
+    desc: "Keep the existing base; add 47px primary hard-shadow CTA, secondary, text, Google, disabled and loading variants."
+  },
+  {
+    id: "foundation-inputs",
+    title: "Inputs & form fields",
+    status: "todo",
+    target: "src/shared/components/Input/Input.tsx",
+    desc: "Label + 70px field shell, +234 country-code variant, password reveal, multiline, error/help text and keyboard return handling."
+  },
+  {
+    id: "foundation-icons",
+    title: "SVG icon set",
+    status: "done",
+    target: "src/shared/components/Icons/",
+    desc: "Checkbox, eye, eye-off, Google and Nigeria flag exist. Still need nav, vehicle, star, status, wallet, payment, notification, station and chevron icons."
+  },
+  {
+    id: "foundation-tabs",
+    title: "Floating bottom navigation",
+    status: "done",
+    target: "src/navigation/AppTabs.tsx",
+    desc: "312×49 floating bar with Home, Orders, Wallet and Profile plus the orange active pill. Requires @react-navigation/bottom-tabs for consumer and merchant."
+  },
+  {
+    id: "foundation-sheets",
+    title: "Reusable bottom sheet",
+    status: "done",
+    target: "src/shared/components/Sheet/Sheet.tsx",
+    desc: "Backdrop, drag handle, safe-area padding and keyboard avoidance for Menu, address, station, frequent-customer and rating overlays."
+  },
+  {
+    id: "foundation-map",
+    title: "Static MapPreview",
+    status: "todo",
+    target: "src/features/tracking/components/MapPreview.tsx",
+    desc: "Ship the Figma map screenshot as a local asset first, with route overlay and a graceful fallback before real map integration."
+  },
+  {
+    id: "foundation-data",
+    title: "Typed mock data layer",
+    status: "todo",
+    target: "src/features/orders/data/mockStore.ts",
+    desc: "Shared typed orders, wallet balance, recipients, stations and notifications. Normalize the wallet value and support the insufficient-balance story."
+  },
+  {
+    id: "foundation-stories",
+    title: "Storybook coverage",
+    status: "progress",
+    target: "src/**/*.stories.tsx",
+    desc: "Splash, User type, Account creation and Button stories exist. Add every new screen plus empty, loading, error and overlay states."
+  },
+  {
+    id: "foundation-qa",
+    title: "QA, docs & release pass",
+    status: "todo",
+    target: "apps/merchant-app/src/README.md",
+    desc: "Run tsc, Storybook build and Expo export; verify 320/375/430 widths, keyboard, safe areas, navigation guardrails and update auth/flow docs."
+  }
+];
+
+const DECISIONS = [
+  {
+    id: "d-otp",
+    title: "Insert OTP before Home",
+    detail: "Account creation → Validate OTP → app session for Individual and Merchant."
+  },
+  {
+    id: "d-create-order",
+    title: "Build create order from 7418:4522",
+    detail: "Use the Item Value frame as canonical; role variants only change sender prefills."
+  },
+  {
+    id: "d-map",
+    title: "Static MapPreview first",
+    detail: "Use the Figma map screenshot locally, then add a real provider in a later stage."
+  },
+  {
+    id: "d-tabs",
+    title: "Add bottom-tabs dependency",
+    detail: "Install @react-navigation/bottom-tabs and replace the consumer/merchant stack home with the tab shell."
+  },
+  {
+    id: "d-data",
+    title: "Typed mock store before API",
+    detail: "Build the flows against local typed data, then swap the data source without changing screens."
+  },
+  {
+    id: "d-placeholders",
+    title: "Placeholder routes for undesigned screens",
+    detail: "Use the existing SectionPlaceholder pattern with a clear title and back path instead of dead ends."
+  },
+  {
+    id: "d-wallet",
+    title: "Normalize the wallet balance",
+    detail: "Use one source across Home, Wallet and Order summary; add a dev override for the ₦0 error story."
+  },
+  {
+    id: "d-chevron",
+    title: "Define the Home top-left chevron",
+    detail: "Open a role/account switcher, or remove it until the behaviour is designed."
+  },
+  {
+    id: "d-toggles",
+    title: "Profile toggles persist locally",
+    detail: "Face ID/push/dark-mode rows can store local values, but do not apply dark mode until a theme is designed."
+  },
+  {
+    id: "d-google",
+    title: "Google auth stays preview-only",
+    detail: "Keep visual parity with the Figma button and use preview sign-in until the backend exists."
+  }
+];
+
+// ---------- helpers ----------
+function figmaUrl(nodeId) {
+  return "https://www.figma.com/design/" + FIGMA_FILE + "/?node-id=" + nodeId.replace(":", "-");
+}
+
+function esc(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function loadOverrides() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); }
+  catch (_) { return {}; }
+}
+
+let overrides = loadOverrides();
+
+function currentStatus(item) {
+  return overrides[item.id] || item.status;
+}
+
+function setOverride(id, value, baseStatus) {
+  if (value === baseStatus) delete overrides[id];
+  else overrides[id] = value;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(overrides)); }
+  catch (_) { /* storage may be disabled */ }
+}
+
+function statusSelect(id, baseStatus, label) {
+  const active = currentStatus({ id, status: baseStatus });
+  return '<select class="status-select" data-screen="' + esc(id) + '" data-base="' + esc(baseStatus) + '" aria-label="Status for ' + esc(label) + '">' +
+    Object.keys(STATUS_LABELS).map(function (key) {
+      return '<option value="' + key + '"' + (key === active ? " selected" : "") + '>' + STATUS_LABELS[key] + '</option>';
+    }).join("") +
+  "</select>";
+}
+
+// ---------- render screens ----------
+function screenCard(screen, index) {
+  const flow = FLOWS[screen.flow];
+  const stage = STAGES[screen.stage];
+  const status = currentStatus(screen);
+  const searchText = [
+    screen.title, screen.desc, screen.target, screen.note || "",
+    flow.label, stage.name, STATUS_LABELS[status],
+    screen.frames.map(function (f) { return f.id + " " + f.label; }).join(" "),
+    screen.criteria.join(" ")
+  ].join(" ").toLowerCase();
+
+  const frames = screen.frames.map(function (frame) {
+    return '<a class="frame-link" href="' + figmaUrl(frame.id) + '" target="_blank" rel="noopener" title="' + esc(frame.label) + '">' +
+      esc(frame.id) + "</a>";
+  }).join("");
+
+  const criteria = screen.criteria.map(function (item) {
+    return "<li>" + esc(item) + "</li>";
+  }).join("");
+
+  return '<article class="screen-card" data-id="' + esc(screen.id) + '" data-status="' + status +
+    '" data-flow="' + screen.flow + '" data-stage="' + screen.stage + '" data-search="' + esc(searchText) + '">' +
+    '<div class="card-top">' +
+      '<div class="screen-index">' + String(index + 1).padStart(2, "0") + '</div>' +
+      '<div class="card-title"><h4>' + esc(screen.title) + '</h4><p>' + esc(screen.desc) + '</p></div>' +
+      statusSelect(screen.id, screen.status, screen.title) +
+    '</div>' +
+    '<div class="chips">' +
+      '<span class="chip">' + esc(flow.label) + '</span>' +
+      '<span class="chip stage">Stage ' + screen.stage + ' · ' + esc(stage.short) + '</span>' +
+    '</div>' +
+    '<div class="frame-row"><span class="frame-label">Figma</span>' + frames + '</div>' +
+    '<div class="target-line"><span>Target</span><span class="mono">' + esc(screen.target) + '</span></div>' +
+    (screen.note ? '<div class="note"><strong>Note:</strong> ' + esc(screen.note) + '</div>' : '') +
+    '<details class="card-details"><summary>Implementation checklist</summary><ul class="criteria">' + criteria + '</ul></details>' +
+  '</article>';
+}
+
+function renderScreens() {
+  const container = document.getElementById("flowContainer");
+  const flowOrder = Object.keys(FLOWS);
+  let index = 0;
+  container.innerHTML = flowOrder.map(function (flowKey) {
+    const flow = FLOWS[flowKey];
+    const screens = SCREENS.filter(function (s) { return s.flow === flowKey; });
+    const cards = screens.map(function (screen) {
+      const html = screenCard(screen, index);
+      index += 1;
+      return html;
+    }).join("");
+    return '<section class="flow-block" data-flow-block="' + flowKey + '">' +
+      '<div class="flow-head">' +
+        '<span class="flow-num">' + flow.num + '</span>' +
+        '<div><h3>' + esc(flow.label) + '</h3><p>' + esc(flow.blurb) + '</p></div>' +
+        '<span class="flow-count" data-flow-count="' + flowKey + '">' + screens.length + ' screens</span>' +
+      '</div>' +
+      '<div class="screen-grid">' + cards + '</div>' +
+    '</section>';
+  }).join("");
+}
+
+// ---------- render stages ----------
+function renderStages() {
+  const grid = document.getElementById("stageGrid");
+  grid.innerHTML = Object.keys(STAGES).map(function (key) {
+    const stage = STAGES[key];
+    return '<article class="stage" data-stage-card="' + key + '">' +
+      '<div class="stage-num">STAGE ' + String(key).padStart(2, "0") + '</div>' +
+      '<h3>' + esc(stage.name) + '</h3>' +
+      '<p class="stage-desc">' + esc(stage.desc) + '</p>' +
+      '<div class="stage-foot">' +
+        '<div class="mini-track"><i data-stage-bar="' + key + '"></i></div>' +
+        '<div class="stage-meta"><span data-stage-meta="' + key + '">0/0</span><span data-stage-state="' + key + '"></span></div>' +
+      '</div>' +
+    '</article>';
+  }).join("");
+}
+
+// ---------- render foundations ----------
+function renderFoundations() {
+  const grid = document.getElementById("foundationGrid");
+  grid.innerHTML = FOUNDATIONS.map(function (item) {
+    const status = currentStatus(item);
+    return '<article class="foundation" data-id="' + esc(item.id) + '" data-status="' + status + '">' +
+      '<div class="f-body">' +
+        '<h4>' + esc(item.title) + '</h4>' +
+        '<p>' + esc(item.desc) + '</p>' +
+        '<div class="f-target">' + esc(item.target) + '</div>' +
+      '</div>' +
+      statusSelect(item.id, item.status, item.title) +
+    '</article>';
+  }).join("");
+}
+
+// ---------- stats ----------
+function computeStats() {
+  const counts = { done: 0, progress: 0, review: 0, todo: 0, blocked: 0 };
+  SCREENS.forEach(function (screen) { counts[currentStatus(screen)] += 1; });
+  return counts;
+}
+
+function updateStats() {
+  const counts = computeStats();
+  const done = counts.done;
+  const total = SCREENS.length;
+  const percent = Math.round((done / total) * 100);
+  document.getElementById("stat-done").textContent = done;
+  document.getElementById("stat-progress").textContent = counts.progress;
+  document.getElementById("stat-todo").textContent = counts.todo;
+  document.getElementById("stat-other").textContent = counts.review + counts.blocked;
+  document.getElementById("stat-percent").textContent = percent + "%";
+  document.getElementById("stat-percent-label").textContent = percent + "%";
+  document.getElementById("stat-bar").style.width = percent + "%";
+
+  Object.keys(STAGES).forEach(function (key) {
+    const stageScreens = SCREENS.filter(function (screen) { return String(screen.stage) === String(key); });
+    const stageDone = stageScreens.filter(function (screen) { return currentStatus(screen) === "done"; }).length;
+    const active = stageScreens.some(function (screen) {
+      const status = currentStatus(screen);
+      return status === "progress" || status === "review" || status === "blocked";
+    });
+    const bar = document.querySelector('[data-stage-bar="' + key + '"]');
+    const meta = document.querySelector('[data-stage-meta="' + key + '"]');
+    const state = document.querySelector('[data-stage-state="' + key + '"]');
+    const card = document.querySelector('[data-stage-card="' + key + '"]');
+    if (!bar || !meta || !state || !card) return;
+    const pct = stageScreens.length ? Math.round((stageDone / stageScreens.length) * 100) : 0;
+    bar.style.width = pct + "%";
+    meta.textContent = stageScreens.length ? stageDone + "/" + stageScreens.length + " done" : "cross-cutting";
+    state.textContent = stageScreens.length
+      ? (stageDone === stageScreens.length ? "Done" : active || stageDone ? "In progress" : "Not started")
+      : "Tracked in foundations";
+    card.classList.remove("stage-done", "stage-progress");
+    if (stageScreens.length && stageDone === stageScreens.length) card.classList.add("stage-done");
+    else if (active || stageDone) card.classList.add("stage-progress");
+  });
+
+  const foundationDone = FOUNDATIONS.filter(function (item) { return currentStatus(item) === "done"; }).length;
+  document.getElementById("foundation-count").textContent = foundationDone + " / " + FOUNDATIONS.length + " done";
+}
+
+// ---------- filters ----------
+function applyFilters() {
+  const query = document.getElementById("search").value.trim().toLowerCase();
+  const flowFilter = document.getElementById("flowFilter").value;
+  const stageFilter = document.getElementById("stageFilter").value;
+  const statusFilter = document.getElementById("statusFilter").value;
+  let visible = 0;
+
+  document.querySelectorAll(".screen-card").forEach(function (card) {
+    const matchesQuery = !query || card.dataset.search.indexOf(query) !== -1;
+    const matchesFlow = !flowFilter || card.dataset.flow === flowFilter;
+    const matchesStage = !stageFilter || card.dataset.stage === stageFilter;
+    const matchesStatus = !statusFilter || card.dataset.status === statusFilter;
+    const show = matchesQuery && matchesFlow && matchesStage && matchesStatus;
+    card.classList.toggle("hidden", !show);
+    if (show) visible += 1;
+  });
+
+  document.querySelectorAll("[data-flow-block]").forEach(function (block) {
+    const flowKey = block.dataset.flowBlock;
+    const total = block.querySelectorAll(".screen-card").length;
+    const shown = block.querySelectorAll(".screen-card:not(.hidden)").length;
+    block.classList.toggle("hidden", shown === 0);
+    const count = block.querySelector('[data-flow-count="' + flowKey + '"]');
+    if (count) count.textContent = shown + " / " + total + " screens";
+  });
+
+  document.getElementById("visible-count").textContent = visible + (visible === 1 ? " screen" : " screens");
+  document.querySelectorAll(".foundation").forEach(function (card) {
+    const matchQuery = !query || card.textContent.toLowerCase().indexOf(query) !== -1;
+    const matchStatus = !statusFilter || card.dataset.status === statusFilter;
+    card.classList.toggle("hidden", !(matchQuery && matchStatus));
+  });
+}
+
+// ---------- decisions ----------
+function loadDecisions() {
+  try { return JSON.parse(localStorage.getItem(DECISION_KEY) || "{}"); }
+  catch (_) { return {}; }
+}
+let decisionState = loadDecisions();
+
+function renderDecisions() {
+  const list = document.getElementById("decisionList");
+  list.innerHTML = DECISIONS.map(function (item) {
+    const checked = !!decisionState[item.id];
+    return '<div class="decision' + (checked ? " decision-resolved" : "") + '" data-decision-wrap="' + esc(item.id) + '">' +
+      '<input type="checkbox" id="' + esc(item.id) + '" data-decision="' + esc(item.id) + '"' + (checked ? " checked" : "") + '>' +
+      '<div><label for="' + esc(item.id) + '">' + esc(item.title) + '</label><p>' + esc(item.detail) + '</p></div>' +
+    '</div>';
+  }).join("");
+  list.querySelectorAll("[data-decision]").forEach(function (input) {
+    input.addEventListener("change", function () {
+      decisionState[input.dataset.decision] = input.checked;
+      try { localStorage.setItem(DECISION_KEY, JSON.stringify(decisionState)); }
+      catch (_) { /* ignore */ }
+      input.closest(".decision").classList.toggle("decision-resolved", input.checked);
+      updateDecisionCount();
+    });
+  });
+  updateDecisionCount();
+}
+
+function updateDecisionCount() {
+  const resolved = DECISIONS.filter(function (item) { return !!decisionState[item.id]; }).length;
+  document.getElementById("decision-count").textContent = resolved + " / " + DECISIONS.length + " resolved";
+}
+
+// ---------- summary ----------
+function pad(value, length) {
+  return String(value).padStart(length, "0");
+}
+
+function buildSummary() {
+  const counts = computeStats();
+  const date = new Date().toISOString().slice(0, 10);
+  const lines = [];
+  lines.push("# Xendbox App — screen build status");
+  lines.push("");
+  lines.push("Figma section: 6362:2549 · Updated " + date);
+  lines.push("");
+  lines.push("**Overall:** " + counts.done + "/" + SCREENS.length + " screens done · " +
+    counts.progress + " in progress · " + counts.todo + " not started · " +
+    (counts.review + counts.blocked) + " review/blocked");
+  lines.push("");
+  Object.keys(FLOWS).forEach(function (flowKey) {
+    lines.push("## " + FLOWS[flowKey].label);
+    SCREENS.filter(function (screen) { return screen.flow === flowKey; }).forEach(function (screen) {
+      const status = currentStatus(screen);
+      const mark = status === "done" ? "x" : " ";
+      lines.push("- [" + mark + "] " + screen.title + " — " + STATUS_LABELS[status]);
+    });
+    lines.push("");
+  });
+  const resolved = DECISIONS.filter(function (item) { return !!decisionState[item.id]; });
+  lines.push("## Decisions resolved");
+  lines.push(resolved.length ? resolved.map(function (item) { return "- [x] " + item.title; }).join("\n") : "- None");
+  return lines.join("\n");
+}
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(function () { toast.classList.remove("show"); }, 2200);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { showToast("Status summary copied"); })
+      .catch(function () { fallbackCopy(text); });
+  } else fallbackCopy(text);
+}
+
+function fallbackCopy(text) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  try { document.execCommand("copy"); showToast("Status summary copied"); }
+  catch (_) { showToast("Copy failed — select from the printed summary"); }
+  document.body.removeChild(area);
+}
+
+// ---------- wiring ----------
+function bindStatusSelects() {
+  document.querySelectorAll(".status-select").forEach(function (select) {
+    select.addEventListener("change", function () {
+      const id = select.dataset.screen;
+      const base = select.dataset.base;
+      setOverride(id, select.value, base);
+      const card = select.closest(".screen-card, .foundation");
+      if (card) card.dataset.status = select.value;
+      updateStats();
+      applyFilters();
+    });
+  });
+}
+
+function bindControls() {
+  ["search", "flowFilter", "stageFilter", "statusFilter"].forEach(function (id) {
+    const element = document.getElementById(id);
+    element.addEventListener("input", applyFilters);
+    element.addEventListener("change", applyFilters);
+  });
+
+  document.getElementById("clearFilters").addEventListener("click", function () {
+    document.getElementById("search").value = "";
+    document.getElementById("flowFilter").value = "";
+    document.getElementById("stageFilter").value = "";
+    document.getElementById("statusFilter").value = "";
+    applyFilters();
+  });
+
+  document.getElementById("resetStatuses").addEventListener("click", function () {
+    if (!confirm("Reset all local status changes to the values stored in this file?")) return;
+    overrides = {};
+    try { localStorage.removeItem(STORE_KEY); } catch (_) { /* ignore */ }
+    renderScreens();
+    renderFoundations();
+    bindStatusSelects();
+    updateStats();
+    applyFilters();
+    showToast("Local status changes cleared");
+  });
+
+  document.getElementById("toggleDetails").addEventListener("click", function () {
+    const button = document.getElementById("toggleDetails");
+    const shouldOpen = button.dataset.open !== "true";
+    document.querySelectorAll("details.card-details").forEach(function (details) {
+      details.open = shouldOpen;
+    });
+    button.dataset.open = shouldOpen ? "true" : "false";
+    button.textContent = shouldOpen ? "Collapse details" : "Expand details";
+  });
+
+  document.getElementById("copySummary").addEventListener("click", function () {
+    copyText(buildSummary());
+  });
+
+  document.getElementById("figmaSectionLink").addEventListener("click", function () { /* normal link */ });
+}
+
+function populateFilters() {
+  const flowSelect = document.getElementById("flowFilter");
+  Object.keys(FLOWS).forEach(function (key) {
+    const option = document.createElement("option");
+    option.value = key;
+    option.textContent = FLOWS[key].label;
+    flowSelect.appendChild(option);
+  });
+  const stageSelect = document.getElementById("stageFilter");
+  Object.keys(STAGES).forEach(function (key) {
+    const option = document.createElement("option");
+    option.value = key;
+    option.textContent = "Stage " + key + " · " + STAGES[key].short;
+    stageSelect.appendChild(option);
+  });
+}
+
+renderScreens();
+renderStages();
+renderFoundations();
+renderDecisions();
+populateFilters();
+bindStatusSelects();
+bindControls();
+updateStats();
+applyFilters();
+</script>
+</body>
+</html>

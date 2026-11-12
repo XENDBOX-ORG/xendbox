@@ -1,20 +1,24 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback } from 'react';
+import { Platform } from 'react-native';
+import * as NativeSplashScreen from 'expo-splash-screen';
 
-export default function App() {
-  return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
-  );
+import { AppRoot } from './src/bootstrap/AppRoot';
+
+if (Platform.OS !== 'web') {
+  NativeSplashScreen.preventAutoHideAsync().catch(() => {
+    // The native splash screen may already be hidden during development.
+  });
+  NativeSplashScreen.setOptions({ duration: 250, fade: true });
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  const handleSplashReady = useCallback(() => {
+    if (Platform.OS !== 'web') {
+      NativeSplashScreen.hideAsync().catch(() => {
+        // Ignore races with the native splash screen being dismissed.
+      });
+    }
+  }, []);
+
+  return <AppRoot onSplashReady={handleSplashReady} />;
+}
