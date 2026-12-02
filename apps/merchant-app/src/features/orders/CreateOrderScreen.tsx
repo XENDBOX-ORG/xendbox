@@ -18,15 +18,14 @@ import { Screen } from "../../shared/components/Screen/Screen";
 import { Stepper } from "../../shared/components/Stepper/Stepper";
 import { DeliveryOptionsSheet } from "./components/DeliveryOptionsSheet";
 import { ORDER_STEPS } from "./orderSteps";
+import type { RoleStackParamList } from "../../navigation/types";
 import {
   colors,
   fonts,
   fontSize,
   layout,
   lineHeight,
-  radius,
 } from "../../shared/theme";
-import type { RoleStackParamList } from "../../navigation/types";
 
 export type CreateOrderScreenProps = {
   accountType?: "individual" | "merchant";
@@ -45,23 +44,16 @@ export type CreateOrderValues = {
 
 const DESIGN = {
   text: "#000000",
-  mutedText: "rgba(0, 0, 0, 0.6)",
-  border: "rgba(0, 0, 0, 0.6)",
+  mutedText: "rgba(0, 0, 0, 0.45)",
+  border: "rgba(0, 0, 0, 0.35)",
   contentWidth: layout.contentWidth,
   inputMinHeight: layout.inputMinHeight,
 } as const;
 
-const DEFAULT_VALUES: CreateOrderValues = {
-  senderName: "",
-  phone: "",
-  itemName: "",
-  itemValue: "",
-  insure: false,
-  fragile: false,
-};
-
-// Role-based prefill matching Figma frames 7228:18779 / 7239:24992
-const ROLE_PREFS: Record<string, Partial<CreateOrderValues>> = {
+const ROLE_PREFS: Record<
+  "individual" | "merchant",
+  Partial<CreateOrderValues>
+> = {
   individual: {
     senderName: "Tunde Adeyemi",
     phone: "703 564 6829",
@@ -79,23 +71,36 @@ export function CreateOrderScreen({
 }: CreateOrderScreenProps) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RoleStackParamList>>();
-  const prefill = ROLE_PREFS[accountType] ?? {};
+
+  const prefill = ROLE_PREFS[accountType];
+
   const [menuVisible, setMenuVisible] = useState(false);
+
   const [values, setValues] = useState<CreateOrderValues>({
-    ...DEFAULT_VALUES,
     senderName: prefill.senderName ?? "",
     phone: prefill.phone ?? "",
+    itemName: "",
+    itemValue: "",
+    insure: true,
+    fragile: false,
   });
 
   const updateField = (
     field: keyof CreateOrderValues,
     value: string | boolean,
   ) => {
-    setValues((current) => ({ ...current, [field]: value }));
+    setValues((current) => ({
+      ...current,
+      [field]: value,
+    }));
   };
 
-  const toggleInsure = (value: "yes" | "no") => {
-    updateField("insure", value === "yes");
+  const toggleInsure = (value: boolean) => {
+    setValues((current) => ({
+      ...current,
+      insure: value,
+      itemValue: value ? current.itemValue : "",
+    }));
   };
 
   const toggleFragile = () => {
@@ -130,16 +135,19 @@ export function CreateOrderScreen({
             testID="create-order-stepper"
           />
 
-          {/* Sender Name */}
+          <Text style={styles.screenTitle}>Create order</Text>
+
+          {/* Sender name */}
           <View style={styles.field}>
             <Text style={styles.label}>Sender Name</Text>
+
             <View style={styles.inputContainer}>
               <TextInput
                 accessibilityLabel="Sender Name"
                 autoCapitalize="words"
                 autoComplete="name"
                 onChangeText={(value) => updateField("senderName", value)}
-                placeholder="Tunde Adeyemi"
+                placeholder="Enter sender name"
                 placeholderTextColor={DESIGN.mutedText}
                 returnKeyType="next"
                 selectionColor={colors.brand}
@@ -151,21 +159,23 @@ export function CreateOrderScreen({
             </View>
           </View>
 
-          {/* Phone Number */}
+          {/* Phone number */}
           <View style={styles.field}>
             <Text style={styles.label}>Phone Number</Text>
+
             <View style={styles.phoneContainer}>
               <View style={styles.countryCode}>
                 <NigeriaFlagIcon height={12} width={16} />
+
                 <Text style={styles.countryCodeText}>+234</Text>
-                <View style={styles.countryChevron}>
-                  <ChevronDownIcon
-                    color={DESIGN.text}
-                    height={4.56569}
-                    width={8.37712}
-                  />
-                </View>
+
+                <ChevronDownIcon
+                  color={DESIGN.text}
+                  height={4.56569}
+                  width={8.37712}
+                />
               </View>
+
               <TextInput
                 accessibilityLabel="Phone number"
                 autoComplete="tel"
@@ -180,12 +190,15 @@ export function CreateOrderScreen({
                 textContentType="telephoneNumber"
                 value={values.phone}
               />
+
+              <Text style={styles.contactIcon}>▣</Text>
             </View>
           </View>
 
-          {/* Item Name */}
+          {/* Item name */}
           <View style={styles.field}>
             <Text style={styles.label}>Item Name</Text>
+
             <View style={styles.inputContainer}>
               <TextInput
                 accessibilityLabel="Item Name"
@@ -203,67 +216,88 @@ export function CreateOrderScreen({
             </View>
           </View>
 
-          {/* Item Value (canonical) */}
-          <View style={styles.field}>
-            <Text style={styles.label}>Item Value</Text>
-            <View style={styles.inputContainer}>
-              <Text style={styles.currencyPrefix}>₦</Text>
-              <TextInput
-                accessibilityLabel="Item Value"
-                autoComplete="off"
-                keyboardType="numeric"
-                onChangeText={(value) => updateField("itemValue", value)}
-                placeholder="0"
-                placeholderTextColor={DESIGN.mutedText}
-                returnKeyType="next"
-                selectionColor={colors.brand}
-                style={[styles.input, styles.itemValueInput]}
-                testID="create-order-item-value"
-                value={values.itemValue}
-              />
-            </View>
-          </View>
-
           {/* Insurance */}
           <View style={styles.field}>
-            <Text style={styles.label}>Do you want to insure this Parcel?</Text>
+            <Text style={styles.label}>
+              Do you want to insure this Parcel?
+            </Text>
+
             <View style={styles.insureRow}>
               <Pressable
                 accessibilityLabel="Insure Yes"
                 accessibilityRole="radio"
                 accessibilityState={{ checked: values.insure }}
-                onPress={() => toggleInsure("yes")}
+                onPress={() => toggleInsure(true)}
                 style={[
                   styles.radioButton,
                   values.insure && styles.radioButtonSelected,
                 ]}
                 testID="create-order-insure-yes"
               >
-                {values.insure ? <View style={styles.radioDot} /> : null}
                 <Text style={styles.radioLabel}>Yes</Text>
+
+                <View
+                  style={[
+                    styles.radioCircle,
+                    values.insure && styles.radioCircleSelected,
+                  ]}
+                >
+                  {values.insure ? <View style={styles.radioDot} /> : null}
+                </View>
               </Pressable>
+
               <Pressable
                 accessibilityLabel="Insure No"
                 accessibilityRole="radio"
                 accessibilityState={{ checked: !values.insure }}
-                onPress={() => toggleInsure("no")}
+                onPress={() => toggleInsure(false)}
                 style={[
                   styles.radioButton,
                   !values.insure && styles.radioButtonSelected,
                 ]}
                 testID="create-order-insure-no"
               >
-                {!values.insure ? <View style={styles.radioDot} /> : null}
                 <Text style={styles.radioLabel}>No</Text>
+
+                <View
+                  style={[
+                    styles.radioCircle,
+                    !values.insure && styles.radioCircleSelected,
+                  ]}
+                >
+                  {!values.insure ? <View style={styles.radioDot} /> : null}
+                </View>
               </Pressable>
             </View>
+
             {values.insure && (
-              <Text style={styles.insureNote}>+10% charge applies</Text>
+              <>
+                <Text style={styles.insureNote}>+10% charge applies</Text>
+
+                <View style={styles.inputContainer}>
+                  <Text style={styles.currencyPrefix}>₦</Text>
+
+                  <TextInput
+                    accessibilityLabel="Insured item value"
+                    autoComplete="off"
+                    keyboardType="numeric"
+                    onChangeText={(value) =>
+                      updateField("itemValue", value)
+                    }
+                    placeholder="0"
+                    placeholderTextColor={DESIGN.mutedText}
+                    selectionColor={colors.brand}
+                    style={[styles.input, styles.itemValueInput]}
+                    testID="create-order-item-value"
+                    value={values.itemValue}
+                  />
+                </View>
+              </>
             )}
           </View>
 
-          {/* Fragile Package */}
-          <View style={styles.field}>
+          {/* Fragile package */}
+          <View style={styles.fragileSection}>
             <Pressable
               accessibilityLabel="Fragile Package"
               accessibilityRole="checkbox"
@@ -273,17 +307,24 @@ export function CreateOrderScreen({
               style={styles.fragileRow}
               testID="create-order-fragile"
             >
-              <View style={styles.checkboxContainer}>
+              <Text style={styles.fragileWarning}>⚠️</Text>
+
+              <Text style={styles.fragileLabel}>Fragile Package</Text>
+
+              <View
+                style={[
+                  styles.checkboxContainer,
+                  values.fragile && styles.checkboxContainerSelected,
+                ]}
+              >
                 {values.fragile ? (
                   <View style={styles.checkboxChecked} />
-                ) : (
-                  <View style={styles.checkboxUnchecked} />
-                )}
+                ) : null}
               </View>
-              <Text style={styles.fragileLabel}>Fragile Package</Text>
             </Pressable>
           </View>
 
+          {/* Continue */}
           <View style={styles.actions}>
             <HardShadowButton
               label="Continue"
@@ -308,17 +349,21 @@ type HardShadowButtonProps = {
   testID?: string;
 };
 
-function HardShadowButton({ label, onPress, testID }: HardShadowButtonProps) {
+function HardShadowButton({
+  label,
+  onPress,
+  testID,
+}: HardShadowButtonProps) {
   return (
     <View style={styles.buttonShadowWrap}>
       <View style={styles.buttonShadow} />
+
       <Pressable
         accessibilityLabel={label}
         accessibilityRole="button"
         onPress={onPress}
         style={({ pressed }) => [
           styles.button,
-          styles.buttonPrimary,
           pressed && styles.buttonPressed,
         ]}
         testID={testID}
@@ -333,27 +378,40 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.white,
   },
+
   scrollContent: {
     alignItems: "center",
+    flexGrow: 1,
     paddingBottom: 32,
     paddingHorizontal: 16,
   },
+
   content: {
-    gap: 20,
-    marginTop: 24,
-    maxWidth: 343,
+    gap: 12,
+    marginTop: 16,
+    maxWidth: DESIGN.contentWidth,
     width: "100%",
   },
-  field: {
-    gap: 8,
+
+  screenTitle: {
+    color: DESIGN.text,
+    fontFamily: fonts.semibold,
+    fontSize: fontSize.lg,
+    lineHeight: lineHeight.lg,
+    marginBottom: 2,
   },
+
+  field: {
+    gap: 5,
+  },
+
   label: {
     color: DESIGN.text,
     fontFamily: fonts.regular,
-    fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
-    textAlign: "left",
+    fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
   },
+
   inputContainer: {
     alignItems: "center",
     backgroundColor: colors.white,
@@ -361,11 +419,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     flexDirection: "row",
-    minHeight: DESIGN.inputMinHeight,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     width: "100%",
   },
+
   phoneContainer: {
     alignItems: "center",
     backgroundColor: colors.white,
@@ -373,153 +432,197 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     flexDirection: "row",
-    minHeight: DESIGN.inputMinHeight,
-    overflow: "hidden",
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     width: "100%",
   },
+
   countryCode: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 8,
+    gap: 5,
   },
+
   countryCodeText: {
     color: DESIGN.text,
     fontFamily: fonts.regular,
-    fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
-    textAlign: "center",
+    fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
   },
-  countryChevron: {
-    width: 8.37712,
-  },
+
   input: {
     color: DESIGN.text,
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
+    fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
     margin: 0,
     padding: 0,
   },
+
   phoneInput: {
-    marginLeft: 16,
+    marginLeft: 10,
   },
-  itemValueInput: {
-    marginLeft: 4,
-  },
-  currencyPrefix: {
+
+  contactIcon: {
     color: DESIGN.text,
-    fontFamily: fonts.regular,
-    fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
-    marginRight: 4,
+    fontSize: 17,
+    marginLeft: 6,
   },
+
+  itemValueInput: {
+    marginLeft: 2,
+  },
+
+  currencyPrefix: {
+    color: colors.brand,
+    fontFamily: fonts.regular,
+    fontSize: fontSize.sm,
+  },
+
   insureRow: {
     flexDirection: "row",
-    justifyContent: "flex-start",
-    gap: 16,
-    marginTop: 4,
+    gap: 8,
+    marginTop: 2,
   },
+
   radioButton: {
     alignItems: "center",
+    borderColor: DESIGN.border,
+    borderRadius: 8,
+    borderWidth: 1,
     flexDirection: "row",
+    gap: 8,
     justifyContent: "center",
+    minHeight: 34,
+    minWidth: 100,
+    paddingHorizontal: 12,
   },
+
   radioButtonSelected: {
     borderColor: colors.brand,
   },
-  radioDot: {
-    backgroundColor: colors.brand,
-    borderRadius: 4,
-    height: 8,
-    width: 8,
-    marginRight: 6,
-  },
+
   radioLabel: {
     color: DESIGN.text,
     fontFamily: fonts.regular,
-    fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
+    fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
   },
+
+  radioCircle: {
+    alignItems: "center",
+    borderColor: DESIGN.border,
+    borderRadius: 10,
+    borderWidth: 1,
+    height: 15,
+    justifyContent: "center",
+    width: 15,
+  },
+
+  radioCircleSelected: {
+    borderColor: colors.brand,
+  },
+
+  radioDot: {
+    backgroundColor: colors.brand,
+    borderRadius: 5,
+    height: 8,
+    width: 8,
+  },
+
   insureNote: {
     color: colors.brand,
     fontFamily: fonts.regular,
     fontSize: fontSize.xs,
     lineHeight: lineHeight.xs,
-    textAlign: "left",
-    marginTop: 4,
+    marginTop: 2,
   },
+
+  fragileSection: {
+    marginTop: 0,
+  },
+
   fragileRow: {
     alignItems: "center",
+    alignSelf: "flex-start",
     flexDirection: "row",
-    justifyContent: "flex-start",
   },
-  checkboxContainer: {
-    alignItems: "center",
-    borderColor: DESIGN.border,
-    borderRadius: 3.5,
-    borderWidth: 1,
-    height: 20,
-    justifyContent: "center",
-    width: 20,
+
+  fragileWarning: {
+    fontSize: 13,
+    marginRight: 4,
   },
-  checkboxChecked: {
-    backgroundColor: colors.brand,
-    borderRadius: 3.5,
-    height: 12,
-    width: 12,
-  },
-  checkboxUnchecked: {
-    backgroundColor: colors.white,
-    borderRadius: 3.5,
-    height: 12,
-    width: 12,
-  },
+
   fragileLabel: {
     color: DESIGN.text,
     fontFamily: fonts.regular,
-    fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
-    marginLeft: 8,
+    fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
+    marginRight: 6,
   },
+
+  checkboxContainer: {
+    alignItems: "center",
+    borderColor: DESIGN.text,
+    borderRadius: 3,
+    borderWidth: 1,
+    height: 15,
+    justifyContent: "center",
+    width: 15,
+  },
+
+  checkboxContainerSelected: {
+    borderColor: colors.brand,
+  },
+
+  checkboxChecked: {
+    backgroundColor: colors.brand,
+    borderRadius: 2,
+    height: 9,
+    width: 9,
+  },
+
   actions: {
-    gap: 12,
-    marginTop: 32,
-    alignItems: "flex-start",
+    marginTop: 52,
+    width: "100%",
   },
+
   buttonShadowWrap: {
     position: "relative",
+    width: "100%",
   },
+
   buttonShadow: {
     backgroundColor: DESIGN.text,
     borderRadius: 8,
     height: "100%",
-    left: 4,
+    left: 3,
     position: "absolute",
-    top: 4,
+    top: 3,
     width: "100%",
   },
+
   button: {
     alignItems: "center",
+    backgroundColor: colors.brand,
     borderRadius: 8,
-    flexDirection: "row",
     justifyContent: "center",
     minHeight: 47,
-    paddingHorizontal: 10,
-    paddingVertical: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    width: "100%",
   },
-  buttonPrimary: {
-    backgroundColor: colors.brand,
-  },
+
   buttonPressed: {
     transform: [{ translateX: 2 }, { translateY: 2 }],
   },
+
   buttonLabel: {
     color: colors.white,
     fontFamily: fonts.semibold,
-    fontSize: fontSize.lg,
-    lineHeight: lineHeight.lg,
+    fontSize: fontSize.base,
+    lineHeight: lineHeight.base,
   },
 });

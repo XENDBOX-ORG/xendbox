@@ -111,6 +111,6 @@ test.describe('Order header — kebab action', () => {
     expect(scrollW, 'header causes horizontal scroll at 320pt').toBeLessThanOrEqual(innerW);
     await expect(page.getByTestId('create-order-back')).toBeInViewport();
     await expect(page.getByTestId('create-order-menu')).toBeInViewport();
-    await expect(page.getByText('Create order', { exact: true })).toBeInViewport();
+    await expect(page.getByText('Create order', { exact: true }).first()).toBeInViewport();
   });
 });
