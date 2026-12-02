@@ -109,6 +109,7 @@ export function Stepper({
 
 const styles = StyleSheet.create({
   root: {
+    alignSelf: 'stretch',
     position: 'relative',
     width: '100%',
   },

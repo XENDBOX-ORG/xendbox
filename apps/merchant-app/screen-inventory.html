@@ -997,8 +997,9 @@ const SCREENS = [
     target: "src/features/orders/PriceBidScreen.tsx",
     criteria: [
       "Display the recommended ₦4,500 starting offer.",
-      "Increment/decrement controls update the offer by ₦100 with a floor.",
-      "Find a courier validates and starts rider search.",
+      "Editable numeric offer; formatted with commas.",
+      "Find a courier validates positive offers and starts rider search.",
+      "Submitted offer passed to SearchingForRider as `{ offer }`.",
       "Show insufficient/too-low price feedback if defined by API."
     ]
   },
@@ -1012,11 +1013,14 @@ const SCREENS = [
     frames: [{ id: "7427:5741", label: "Searching for riders nearby" }],
     target: "src/features/orders/SearchingForRiderScreen.tsx",
     criteria: [
-      "Animated searching indicator and status copy.",
-      "Offer card with ±100 price controls and Change price.",
+      "Mapbox full-screen map with pickup/drop-off markers and route line.",
+      "Moving motorbike animation along route; Mapbox Directions geometry or `routeCoordinates`.",
+      "Offer adjustment ±100 and Change price; `initialOffer` from Price bidding.",
       "Show pickup and drop-off addresses.",
       "Cancel returns to order setup without losing the draft.",
-      "Add timeout/no-riders state."
+      "`onRidersFound` fires only with non-empty offers → RiderOffers `{ offers }`.",
+      "No-rider results keep screen open; timeout shows retry/cancel, not empty offers.",
+      "`subscribeToRiderOffers` integration placeholder; currently emits `STATIC_RIDER_OFFERS`."
     ],
     note: "Design names this frame Order summary loading, but its content is the rider-search state."
   },
@@ -1031,9 +1035,11 @@ const SCREENS = [
     target: "src/features/orders/RiderOffersScreen.tsx",
     criteria: [
       "Offer cards show vehicle, model, rider name, rating, price, ETA and distance.",
-      "Countdown timer per offer with expired state.",
+      "Countdown timer per offer with `secondsLeft`; expired offers are removed.",
       "Decline dismisses an offer; Accept advances to order summary.",
-      "Support zero offers and multiple simultaneous offers."
+      "Support zero offers and multiple simultaneous offers.",
+      "Receives offers from `route.params.offers`; `initialOffers` prop or `STATIC_RIDER_OFFERS` fallback.",
+      "Currently populated with four static demo offers."
     ],
     note: "The frame is labelled Order summary loading but contains four rider-offer cards."
   },
@@ -1049,13 +1055,15 @@ const SCREENS = [
       { id: "6196:57424", label: "Paying / loading" },
       { id: "7201:6571", label: "Insufficient balance" }
     ],
-    target: "src/features/payment/OrderSummaryScreen.tsx",
+    target: "src/features/orders/OrderSummaryScreen.tsx",
     criteria: [
+      "Stepper `ORDER_STEPS`, currentStep = final `Price & pay` step.",
       "Wallet and debit/credit card selectors, including Monnify copy.",
-      "Discount code input and Apply state.",
+      "Discount code input and Apply state; currently demo-invalid until discount API; discount line + total.",
       "Delivery fee, discount and total breakdown; pickup-code notice.",
-      "Pay CTA with processing state, then success.",
-      "Insufficient wallet error with Fund your wallet action."
+      "Pay CTA (`order-summary-pay`); `onPay(method, total)`, then OrderSuccess.",
+      "Insufficient wallet balance when `walletBalance < total`; dismiss; Fund your wallet `onFundWallet`; Pay disabled.",
+      "`walletBalance` defaults to 0; `deliveryFee` defaults to ₦4,700."
     ],
     note: "Use one normalized wallet balance. The error frame shows ₦0 while Home shows ₦5,000; keep a dev override for the error story."
   },

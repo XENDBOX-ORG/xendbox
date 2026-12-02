@@ -63,7 +63,14 @@ export function StationPickerSheet({
   return (
     <>
     {visible ? <LocationMapBackdrop mode="station" onStationSelect={handleSelect} /> : null}
-    <Sheet visible={visible} onClose={onClose} title="Select a pickup station" backdropTouchThrough>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Select a pickup station"
+      backdropTouchThrough
+      dismissable={false}
+      maxHeightRatio={0.45}
+    >
       <TextInput
         accessibilityLabel="Search stations"
         autoCapitalize="words"

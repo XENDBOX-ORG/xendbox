@@ -17,7 +17,6 @@ import { colors } from '../../theme';
 
 const { height: screenHeight } = Dimensions.get('window');
 
-const SHEET_MAX_HEIGHT = screenHeight * 0.85;
 const SNAP_THRESHOLD = 100;
 
 const webDragAreaStyle =
@@ -28,7 +27,7 @@ const webDragAreaStyle =
 export type SheetProps = {
   /** Whether the sheet is visible. */
   visible: boolean;
-  /** Called when the backdrop is pressed or the sheet is swiped down. */
+  /** Called when the backdrop is pressed, the close button is pressed, or the sheet is swiped down. */
   onClose: () => void;
   /** Children to render inside the sheet content area. */
   children: React.ReactNode;
@@ -40,6 +39,8 @@ export type SheetProps = {
   dismissable?: boolean;
   /** Leave the area outside the panel clear and pass map gestures through. */
   backdropTouchThrough?: boolean;
+  /** Maximum sheet height as a fraction of the window height. */
+  maxHeightRatio?: number;
 };
 
 export function Sheet({
@@ -50,13 +51,16 @@ export function Sheet({
   closeLabel = 'Close sheet',
   dismissable = true,
   backdropTouchThrough = false,
+  maxHeightRatio = 0.85,
 }: SheetProps) {
   const translateY = useRef(new Animated.Value(screenHeight)).current;
   const [mounted, setMounted] = useState(visible);
   const isOpen = useRef(false);
   const onCloseRef = useRef(onClose);
+  const dismissableRef = useRef(dismissable);
 
   onCloseRef.current = onClose;
+  dismissableRef.current = dismissable;
 
   const requestClose = useCallback(() => {
     onCloseRef.current();
@@ -93,9 +97,10 @@ export function Sheet({
 
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => dismissable && isOpen.current,
+      onStartShouldSetPanResponder: () =>
+        dismissableRef.current && isOpen.current,
       onMoveShouldSetPanResponder: (_, gestureState) =>
-        dismissable && isOpen.current && gestureState.dy > 2,
+        dismissableRef.current && isOpen.current && gestureState.dy > 2,
       onPanResponderMove: (_, gestureState) => {
         translateY.setValue(Math.max(0, gestureState.dy));
       },
@@ -134,7 +139,14 @@ export function Sheet({
         </TouchableWithoutFeedback>
       )}
       <Animated.View
-        style={[styles.panel, { transform: [{ translateY }] }]}
+        style={[
+          styles.panel,
+          {
+            maxHeight: screenHeight * maxHeightRatio,
+            transform: [{ translateY }],
+          },
+        ]}
+        testID="sheet-panel"
       >
         <View
           style={[styles.dragArea, webDragAreaStyle]}
@@ -179,7 +191,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
-    maxHeight: SHEET_MAX_HEIGHT,
     width: '100%',
     position: 'absolute',
     bottom: 0,

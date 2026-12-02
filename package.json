@@ -5,6 +5,9 @@
     "apps/*",
     "packages/*"
   ],
+  "overrides": {
+    "mapbox-gl": "^3.36.0"
+  },
   "scripts": {
     "dev:api": "npm run -w api dev",
     "prisma:generate": "prisma generate",

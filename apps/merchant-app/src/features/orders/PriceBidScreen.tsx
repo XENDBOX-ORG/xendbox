@@ -1,304 +1,304 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
-} from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+} from "react-native";
 
-import { ChevronDownIcon } from '../../shared/components/Icons/ChevronDownIcon';
-import { Screen } from '../../shared/components/Screen/Screen';
-import type { RoleStackParamList } from '../../navigation/types';
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+
+import { ChevronDownIcon } from "../../shared/components/Icons/ChevronDownIcon";
+import { KebabIcon } from "../../shared/components/Icons/KebabIcon";
+import { Screen } from "../../shared/components/Screen/Screen";
+import { DeliveryOptionsSheet } from "./components/DeliveryOptionsSheet";
+import type { RoleStackParamList } from "../../navigation/types";
 import {
   colors,
   fonts,
   fontSize,
   lineHeight,
-  radius,
-} from '../../shared/theme';
+} from "../../shared/theme";
 
 export type PriceBidScreenProps = {
   onBack?: () => void;
   onSubmit?: (offer: number) => void;
 };
 
-const DESIGN = {
-  text: '#000000',
-  mutedText: 'rgba(0, 0, 0, 0.6)',
-  border: 'rgba(0, 0, 0, 0.6)',
-} as const;
-
-const STARTING_OFFER = 4500;
-const STEP = 100;
-const MIN_OFFER = 1000;
+const RECOMMENDED_OFFER = 4500;
 
 export function PriceBidScreen({
   onBack,
   onSubmit,
 }: PriceBidScreenProps) {
-  const navigation = useNavigation<NativeStackNavigationProp<RoleStackParamList>>();
-  const [offer, setOffer] = useState(STARTING_OFFER);
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RoleStackParamList>>();
 
-  const handleIncrease = () => {
-    setOffer((prev) => prev + STEP);
-  };
+  const [offer, setOffer] = useState(
+    RECOMMENDED_OFFER.toLocaleString("en-NG"),
+  );
 
-  const handleDecrease = () => {
-    setOffer((prev) => Math.max(MIN_OFFER, prev - STEP));
+  const [menuVisible, setMenuVisible] = useState(false);
+
+  const numericOffer = Number(offer.replace(/,/g, ""));
+
+  const handleOfferChange = (value: string) => {
+    const numericValue = value.replace(/[^\d]/g, "");
+
+    if (!numericValue) {
+      setOffer("");
+      return;
+    }
+
+    setOffer(Number(numericValue).toLocaleString("en-NG"));
   };
 
   const handleSubmit = () => {
-    navigation.navigate('SearchingForRider');
-    onSubmit?.(offer);
+    if (!numericOffer || numericOffer <= 0) {
+      return;
+    }
+
+    onSubmit?.(numericOffer);
+    navigation.navigate("SearchingForRider", { offer: numericOffer });
   };
 
   return (
-    <Screen edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
+    <Screen
+      edges={["top", "left", "right", "bottom"]}
+      style={styles.screen}
+    >
+      {/* Header */}
+      <View style={styles.header}>
+        <Pressable
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+          hitSlop={12}
+          onPress={onBack ?? (() => navigation.goBack())}
+          style={styles.backButton}
+          testID="price-bid-back"
+        >
+          <View style={styles.backIconRotated}>
+            <ChevronDownIcon color={colors.text} />
+          </View>
+        </Pressable>
+
+        <Pressable
+          accessibilityLabel="More options"
+          accessibilityRole="button"
+          hitSlop={12}
+          onPress={() => setMenuVisible(true)}
+          style={styles.menuButton}
+          testID="price-bid-menu"
+        >
+          <KebabIcon color={colors.text} />
+        </Pressable>
+      </View>
+
+      {/* Main content */}
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Pressable
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={onBack ?? (() => navigation.goBack())}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-            testID="price-bid-back"
-          >
-            <View style={styles.backIconSlot}>
-              <View style={styles.backIconRotated}>
-                <ChevronDownIcon color={DESIGN.text} />
-              </View>
-            </View>
-          </Pressable>
-          <Text style={styles.title}>Offer your price</Text>
-        </View>
-
         <View style={styles.content}>
-          <Text style={styles.sectionTitle}>
-            From ₦4,500 (Recommended)
-          </Text>
+          <View style={styles.heading}>
+            <Text style={styles.title}>Offer your price</Text>
 
-          <View style={styles.offerCard}>
-            <Text style={styles.offerLabel}>Your offer</Text>
-            <View style={styles.offerControls}>
-              <Pressable
-                accessibilityLabel="Decrease price"
-                accessibilityRole="button"
-                disabled={offer <= MIN_OFFER}
-                onPress={handleDecrease}
-                style={[
-                  styles.controlButton,
-                  offer <= MIN_OFFER && styles.controlButtonDisabled,
-                ]}
-                testID="price-bid-decrease"
-              >
-                <Text style={styles.controlButtonText}>−</Text>
-              </Pressable>
-
-              <Text style={styles.offerValue}>₦{offer.toLocaleString()}</Text>
-
-              <Pressable
-                accessibilityLabel="Increase price"
-                accessibilityRole="button"
-                onPress={handleIncrease}
-                style={styles.controlButton}
-                testID="price-bid-increase"
-              >
-                <Text style={styles.controlButtonText}>+</Text>
-              </Pressable>
-            </View>
+            <Text style={styles.recommendedText}>
+              From ₦4,500(Recommended)
+            </Text>
           </View>
 
-          <View style={styles.actions}>
-            <HardShadowButton
-              label="Find a courier"
-              onPress={handleSubmit}
-              testID="price-bid-submit"
+          {/* Editable price */}
+          <View style={styles.priceContainer}>
+            <Text style={styles.currencySymbol}>₦</Text>
+
+            <TextInput
+              accessibilityLabel="Your delivery price"
+              keyboardType="number-pad"
+              onChangeText={handleOfferChange}
+              placeholder="4,500"
+              placeholderTextColor={colors.textMuted}
+              selectTextOnFocus
+              selectionColor={colors.brand}
+              style={styles.priceInput}
+              testID="price-bid-input"
+              value={offer}
             />
           </View>
         </View>
       </ScrollView>
+
+      {/* Bottom action */}
+      <View style={styles.bottomContainer}>
+        <View style={styles.buttonShadowWrap}>
+          <View style={styles.buttonShadow} />
+
+          <Pressable
+            accessibilityLabel="Find a courier"
+            accessibilityRole="button"
+            disabled={!numericOffer || numericOffer <= 0}
+            onPress={handleSubmit}
+            style={({ pressed }) => [
+              styles.submitButton,
+              pressed && styles.buttonPressed,
+              (!numericOffer || numericOffer <= 0) &&
+                styles.submitButtonDisabled,
+            ]}
+            testID="price-bid-submit"
+          >
+            <Text style={styles.submitButtonText}>
+              Find a courier
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <DeliveryOptionsSheet
+        visible={menuVisible}
+        onClose={() => setMenuVisible(false)}
+      />
     </Screen>
-  );
-}
-
-type HardShadowButtonProps = {
-  label: string;
-  onPress?: () => void;
-  testID?: string;
-};
-
-function HardShadowButton({
-  label,
-  onPress,
-  testID,
-}: HardShadowButtonProps) {
-  return (
-    <View style={styles.buttonShadowWrap}>
-      <View style={styles.buttonShadow} />
-      <Pressable
-        accessibilityLabel={label}
-        accessibilityRole="button"
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.button,
-          styles.buttonPrimary,
-          pressed && styles.buttonPressed,
-        ]}
-        testID={testID}
-      >
-        <Text style={styles.buttonLabel}>{label}</Text>
-      </Pressable>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.white,
+    flex: 1,
   },
-  scrollContent: {
-    alignItems: 'center',
-    paddingBottom: 32,
-    paddingHorizontal: 16,
-    paddingTop: 23.3,
-  },
+
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingTop: 23,
   },
+
   backButton: {
-    alignItems: 'flex-start',
-    height: 15.7295,
-    justifyContent: 'center',
-    width: 15.7295,
+    alignItems: "center",
+    height: 44,
+    justifyContent: "center",
+    width: 24,
   },
-  backIconSlot: {
-    alignItems: 'center',
-    height: 15.7295,
-    justifyContent: 'center',
-    width: 9.07303,
-  },
+
   backIconRotated: {
-    transform: [{ rotate: '90deg' }],
+    transform: [{ rotate: "90deg" }],
   },
-  pressed: {
-    opacity: 0.6,
+
+  menuButton: {
+    alignItems: "center",
+    height: 44,
+    justifyContent: "center",
+    width: 24,
   },
-  title: {
-    color: colors.brand,
-    fontFamily: fonts.semibold,
-    fontSize: fontSize.section,
-    lineHeight: lineHeight.section,
-    marginLeft: 12,
+
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 16,
+    paddingTop: 24,
   },
+
   content: {
-    gap: 20,
-    maxWidth: 343,
-    width: '100%',
+    width: "100%",
   },
-  sectionTitle: {
-    color: DESIGN.text,
-    fontFamily: fonts.regular,
-    fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
-    textAlign: 'left',
-    marginTop: 4,
+
+  heading: {
+    gap: 2,
   },
-  offerCard: {
-    backgroundColor: colors.white,
-    borderColor: DESIGN.border,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: 20,
-    width: '100%',
+
+  title: {
+    color: colors.text,
+    fontFamily: fonts.semibold,
+    fontSize: fontSize.heading,
+    lineHeight: lineHeight.heading,
   },
-  offerLabel: {
-    color: DESIGN.text,
-    fontFamily: fonts.regular,
-    fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
-    marginBottom: 16,
-    textAlign: 'left',
+
+  recommendedText: {
+    color: colors.text,
+    fontFamily: fonts.semibold,
+    fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
   },
-  offerControls: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+
+  priceContainer: {
+    alignItems: "center",
+    borderBottomColor: "#D0D0D0",
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    marginTop: 26,
+    minHeight: 66,
+    paddingBottom: 10,
+    paddingHorizontal: 8,
   },
-  controlButton: {
-    alignItems: 'center',
-    backgroundColor: colors.white,
-    borderColor: DESIGN.border,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
-  controlButtonDisabled: {
-    borderColor: '#D9D3C8',
-    opacity: 0.5,
-  },
-  controlButtonText: {
-    color: DESIGN.text,
+
+  currencySymbol: {
+    color: "#777777",
     fontFamily: fonts.bold,
-    fontSize: fontSize.lg,
-    lineHeight: lineHeight.lg,
+    fontSize: 43,
+    lineHeight: 52,
+    textDecorationLine: "line-through",
   },
-  offerValue: {
-    color: DESIGN.text,
+
+  priceInput: {
+    color: colors.text,
+    flex: 1,
     fontFamily: fonts.bold,
-    fontSize: fontSize.display,
-    lineHeight: lineHeight.display,
+    fontSize: 43,
+    lineHeight: 52,
+    includeFontPadding: false,
+    padding: 0,
+    marginLeft: 3,
   },
-  actions: {
-    gap: 12,
-    marginTop: 24,
-    alignItems: 'flex-start',
+
+  bottomContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 56,
   },
+
   buttonShadowWrap: {
-    position: 'relative',
+    position: "relative",
+    width: "100%",
   },
+
   buttonShadow: {
-    backgroundColor: DESIGN.text,
+    backgroundColor: colors.text,
     borderRadius: 8,
-    height: '100%',
+    height: "100%",
     left: 4,
-    position: 'absolute',
+    position: "absolute",
     top: 4,
-    width: '100%',
+    width: "100%",
   },
-  button: {
-    alignItems: 'center',
-    borderRadius: 8,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    minHeight: 47,
-    paddingHorizontal: 10,
-    paddingVertical: 14,
-  },
-  buttonPrimary: {
+
+  submitButton: {
+    alignItems: "center",
     backgroundColor: colors.brand,
+    borderRadius: 8,
+    justifyContent: "center",
+    minHeight: 47,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    width: "100%",
   },
-  buttonPressed: {
-    transform: [{ translateX: 2 }, { translateY: 2 }],
-  },
-  buttonLabel: {
+
+  submitButtonText: {
     color: colors.white,
     fontFamily: fonts.semibold,
     fontSize: fontSize.lg,
     lineHeight: lineHeight.lg,
+  },
+
+  buttonPressed: {
+    transform: [{ translateX: 2 }, { translateY: 2 }],
+  },
+
+  submitButtonDisabled: {
+    opacity: 0.5,
   },
 });

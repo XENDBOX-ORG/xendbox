@@ -39,7 +39,8 @@
         {
           "style": "light"
         }
-      ]
+      ],
+      "@rnmapbox/maps"
     ],
     "web": {
       "favicon": "./assets/favicon.png"

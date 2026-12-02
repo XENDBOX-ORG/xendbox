@@ -9,7 +9,7 @@ import { PickupDetailsScreen } from '../features/orders/PickupDetailsScreen';
 import { PriceBidScreen } from '../features/orders/PriceBidScreen';
 import { SearchingForRiderScreen } from '../features/orders/SearchingForRiderScreen';
 import { RiderOffersScreen } from '../features/orders/RiderOffersScreen';
-import { OrderSummaryScreen } from '../features/payment/OrderSummaryScreen';
+import { OrderSummaryScreen } from '../features/orders/OrderSummaryScreen';
 import { OrderSuccessScreen } from '../features/orders/OrderSuccessScreen';
 import { SectionPlaceholderScreen } from '../features/placeholder/SectionPlaceholderScreen';
 import { getSectionsForRole } from '../roles/permissions';
@@ -74,9 +74,16 @@ export function RoleNavigator() {
       />
       <Stack.Screen
         name="SearchingForRider"
-        component={SearchingForRiderScreen}
         options={{ title: 'Searching for riders', headerShown: false }}
-      />
+      >
+        {(props) => (
+          <SearchingForRiderScreen
+            onRidersFound={(offers) =>
+              props.navigation.navigate('RiderOffers', { offers })
+            }
+          />
+        )}
+      </Stack.Screen>
       <Stack.Screen
         name="RiderOffers"
         component={RiderOffersScreen}

@@ -1,4 +1,5 @@
 import type { AccountType } from '../features/auth/AccountCreationScreen';
+import type { RiderOffer } from '../features/orders/RiderOffersScreen';
 
 export type RootStackParamList = {
   UserType: undefined;
@@ -14,9 +15,15 @@ export type RoleStackParamList = {
   CreateOrder: undefined;
   PickupDetails: { mode?: 'home' | 'station' };
   PriceBid: undefined;
-  SearchingForRider: undefined;
-  RiderOffers: undefined;
+  SearchingForRider: { offer?: number } | undefined;
+  RiderOffers: { offers?: RiderOffer[] } | undefined;
   OrderSummary: undefined;
   OrderSuccess: undefined;
-  [sectionKey: string]: undefined | { mode?: 'home' | 'station' };
+  [sectionKey: string]:
+    | undefined
+    | {
+        mode?: 'home' | 'station';
+        offer?: number;
+        offers?: RiderOffer[];
+      };
 };

@@ -89,7 +89,14 @@ export function AddressPickerSheet({
   return (
     <>
       {visible ? <LocationMapBackdrop mode="address" onPositionChange={setSelectedAddress} /> : null}
-      <Sheet visible={visible} onClose={closeSheet} title={title} backdropTouchThrough>
+      <Sheet
+        visible={visible}
+        onClose={closeSheet}
+        title={title}
+        backdropTouchThrough
+        dismissable={false}
+        maxHeightRatio={0.45}
+      >
       <TextInput
         accessibilityLabel="Search address"
         autoCapitalize="words"

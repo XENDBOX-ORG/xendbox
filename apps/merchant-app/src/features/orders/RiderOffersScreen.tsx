@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -6,7 +6,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { ChevronDownIcon } from '../../shared/components/Icons/ChevronDownIcon';
@@ -16,7 +17,6 @@ import {
   colors,
   fonts,
   fontSize,
-  lineHeight,
   radius,
 } from '../../shared/theme';
 
@@ -30,21 +30,10 @@ export type RiderOffer = {
   price: number;
   eta: string;
   distance: string;
+  secondsLeft: number;
 };
 
-export type RiderOffersScreenProps = {
-  onBack?: () => void;
-  onDecline?: (offerId: string) => void;
-  onAccept?: (offerId: string) => void;
-};
-
-const DESIGN = {
-  text: '#000000',
-  mutedText: 'rgba(0, 0, 0, 0.6)',
-  border: 'rgba(0, 0, 0, 0.6)',
-} as const;
-
-const OFFERS: readonly RiderOffer[] = [
+const INITIAL_OFFERS: RiderOffer[] = [
   {
     id: 'offer-1',
     vehicle: 'Bike',
@@ -53,208 +42,238 @@ const OFFERS: readonly RiderOffer[] = [
     rating: 4.5,
     ratingCount: 232,
     price: 4700,
-    eta: '14 min',
+    eta: '14 min.',
     distance: '9.8 km',
+    secondsLeft: 60,
   },
   {
     id: 'offer-2',
+    vehicle: 'Bike',
+    model: 'Qlink Xranger 200cc',
+    riderName: 'James John',
+    rating: 4.5,
+    ratingCount: 232,
+    price: 4700,
+    eta: '14 min.',
+    distance: '4.2 km',
+    secondsLeft: 60,
+  },
+  {
+    id: 'offer-3',
     vehicle: 'Car',
     model: 'Toyota Camry',
     riderName: 'James John',
     rating: 4.5,
     ratingCount: 232,
     price: 5000,
-    eta: '12 min',
+    eta: '12 min.',
     distance: '7.2 km',
+    secondsLeft: 105,
+  },
+  {
+    id: 'offer-4',
+    vehicle: 'Bicycle',
+    model: 'Bicycle',
+    riderName: 'James John',
+    rating: 4.5,
+    ratingCount: 232,
+    price: 6200,
+    eta: '9 min.',
+    distance: '10.6 km',
+    secondsLeft: 116,
   },
 ];
+
+export type RiderOffersScreenProps = {
+  onBack?: () => void;
+  onDecline?: (offerId: string) => void;
+  onAccept?: (offerId: string) => void;
+  initialOffers?: RiderOffer[];
+};
 
 export function RiderOffersScreen({
   onBack,
   onDecline,
   onAccept,
+  initialOffers,
 }: RiderOffersScreenProps) {
-  const navigation = useNavigation<NativeStackNavigationProp<RoleStackParamList>>();
-  const [offers, setOffers] = useState<RiderOffer[]>([...OFFERS]);
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RoleStackParamList>>();
+  const route =
+    useRoute<RouteProp<RoleStackParamList, 'RiderOffers'>>();
+
+  const [offers, setOffers] = useState<RiderOffer[]>(
+    initialOffers ?? route.params?.offers ?? INITIAL_OFFERS,
+  );
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    const timer = setInterval(() => {
       setOffers((current) =>
-        current.map((offer) => {
-          const minutes = parseInt(offer.eta, 10);
-          if (minutes > 1) {
-            return { ...offer, eta: `${minutes - 1} min` };
-          }
-          return offer;
-        })
+        current
+          .map((offer) => ({
+            ...offer,
+            secondsLeft: Math.max(0, offer.secondsLeft - 1),
+          }))
+          .filter((offer) => offer.secondsLeft > 0),
       );
     }, 1000);
-    return () => clearInterval(interval);
+
+    return () => clearInterval(timer);
   }, []);
 
-  const handleDecline = (offerId: string) => {
-    setOffers((current) => current.filter((o) => o.id !== offerId));
-    onDecline?.(offerId);
+  const handleDecline = (id: string) => {
+    setOffers((current) => current.filter((offer) => offer.id !== id));
+    onDecline?.(id);
   };
 
-  const handleAccept = (offerId: string) => {
+  const handleAccept = (id: string) => {
+    onAccept?.(id);
     navigation.navigate('OrderSummary');
-    onAccept?.(offerId);
   };
 
-  const renderStars = (rating: number) => {
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0;
-    return [
-      ...Array(fullStars).fill('full'),
-      ...(hasHalfStar ? ['half'] : []),
-      ...Array(5 - fullStars - (hasHalfStar ? 1 : 0)).fill('empty'),
-    ];
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+    } else {
+      navigation.goBack();
+    }
   };
-
-  if (offers.length === 0) {
-    return (
-      <Screen edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.header}>
-            <Pressable
-              accessibilityLabel="Go back"
-              accessibilityRole="button"
-              hitSlop={12}
-              onPress={onBack ?? (() => navigation.goBack())}
-              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-              testID="rider-offers-back"
-            >
-              <View style={styles.backIconSlot}>
-                <View style={styles.backIconRotated}>
-                  <ChevronDownIcon color={DESIGN.text} />
-                </View>
-              </View>
-            </Pressable>
-            <Text style={styles.title}>Rider offers</Text>
-          </View>
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>No rider offers available</Text>
-          </View>
-        </ScrollView>
-      </Screen>
-    );
-  }
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+          onPress={handleBack}
+          style={styles.backButton}
+          hitSlop={12}
+          testID="rider-offers-back"
+        >
+          <View style={styles.backIconRotated}>
+            <ChevronDownIcon color={colors.ink} />
+          </View>
+        </Pressable>
+
+        <Text style={styles.headerTitle}>Rider offers</Text>
+      </View>
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Pressable
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={onBack ?? (() => navigation.goBack())}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-            testID="rider-offers-back"
-          >
-            <View style={styles.backIconSlot}>
-              <View style={styles.backIconRotated}>
-                <ChevronDownIcon color={DESIGN.text} />
-              </View>
-            </View>
-          </Pressable>
-          <Text style={styles.title}>Rider offers</Text>
-        </View>
-
-        <View style={styles.content}>
-          {offers.map((offer) => (
-            <View key={offer.id} style={styles.offerCard}>
-              <View style={styles.offerHeader}>
-                <Text style={styles.offerVehicle}>{offer.vehicle}</Text>
-                <Text style={styles.offerModel}>{offer.model}</Text>
-              </View>
-              <View style={styles.offerRider}>
-                <Text style={styles.riderName}>{offer.riderName}</Text>
-                <View style={styles.ratingRow}>
-                  {renderStars(offer.rating).map((type, i) => (
-                    <Text
-                      key={i}
-                      style={[
-                        styles.star,
-                        type === 'full' && styles.starFilled,
-                        type === 'half' && styles.starHalf,
-                      ]}
-                    >
-                      ★
-                    </Text>
-                  ))}
-                  <Text style={styles.ratingCount}>
-                    ({offer.ratingCount})
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.offerDetails}>
-                <Text style={styles.offerPrice}>₦{offer.price}</Text>
-                <View style={styles.offerMeta}>
-                  <Text style={styles.offerMetaText}>{offer.eta} ETA</Text>
-                  <Text style={styles.offerMetaText}>{offer.distance}</Text>
-                </View>
-              </View>
-              <View style={styles.offerActions}>
-                <Pressable
-                  accessibilityLabel={`Decline ${offer.riderName}`}
-                  accessibilityRole="button"
-                  onPress={() => handleDecline(offer.id)}
-                  style={styles.declineButton}
-                  testID={`rider-offer-decline-${offer.id}`}
-                >
-                  <Text style={styles.declineText}>Decline</Text>
-                </Pressable>
-                <HardShadowButton
-                  label="Accept"
-                  onPress={() => handleAccept(offer.id)}
-                  testID={`rider-offer-accept-${offer.id}`}
-                />
-              </View>
-            </View>
-          ))}
-        </View>
+        {offers.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>No offers available</Text>
+            <Text style={styles.emptyDescription}>
+              We're still looking for available couriers.
+            </Text>
+          </View>
+        ) : (
+          offers.map((offer) => (
+            <OfferCard
+              key={offer.id}
+              offer={offer}
+              onDecline={() => handleDecline(offer.id)}
+              onAccept={() => handleAccept(offer.id)}
+            />
+          ))
+        )}
       </ScrollView>
     </Screen>
   );
 }
 
-type HardShadowButtonProps = {
-  label: string;
-  onPress?: () => void;
-  testID?: string;
-};
+function OfferCard({
+  offer,
+  onDecline,
+  onAccept,
+}: {
+  offer: RiderOffer;
+  onDecline: () => void;
+  onAccept: () => void;
+}) {
+  const progress = Math.max(
+    0,
+    Math.min(100, (offer.secondsLeft / 120) * 100),
+  );
 
-function HardShadowButton({
-  label,
-  onPress,
-  testID,
-}: HardShadowButtonProps) {
   return (
-    <View style={styles.buttonShadowWrap}>
-      <View style={styles.buttonShadow} />
-      <Pressable
-        accessibilityLabel={label}
-        accessibilityRole="button"
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.button,
-          styles.buttonPrimary,
-          pressed && styles.buttonPressed,
-        ]}
-        testID={testID}
-      >
-        <Text style={styles.buttonLabel}>{label}</Text>
-      </Pressable>
+    <View style={styles.offerCard}>
+      <View style={styles.vehicleBadge}>
+        <Text style={styles.vehicleBadgeText}>{offer.vehicle}</Text>
+      </View>
+
+      <View style={styles.cardMain}>
+        <View style={styles.riderSection}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>JJ</Text>
+          </View>
+
+          <View style={styles.riderDetails}>
+            <Text style={styles.vehicleName}>{offer.model}</Text>
+            <Text style={styles.riderName}>{offer.riderName}</Text>
+
+            <View style={styles.ratingRow}>
+              <Text style={styles.star}>★</Text>
+              <Text style={styles.ratingText}>
+                {offer.rating} ({offer.ratingCount})
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.priceDetails}>
+          <Text style={styles.price}>
+            ₦{offer.price.toLocaleString('en-NG')}
+          </Text>
+          <Text style={styles.eta}>{offer.eta} ETA</Text>
+          <Text style={styles.distance}>{offer.distance}</Text>
+        </View>
+      </View>
+
+      <View style={styles.progressRow}>
+        <View style={styles.progressTrack}>
+          <View
+            style={[
+              styles.progressFill,
+              { width: `${progress}%` },
+            ]}
+          />
+        </View>
+
+        <Text style={styles.countdown}>
+          {offer.secondsLeft}s left
+        </Text>
+      </View>
+
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Decline ${offer.model}`}
+          onPress={onDecline}
+          style={styles.declineShadowWrap}
+          testID={`rider-offer-decline-${offer.id}`}
+        >
+          <View style={styles.declineShadow} />
+          <View style={styles.declineButton}>
+            <Text style={styles.declineText}>Decline</Text>
+          </View>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Accept ${offer.model}`}
+          onPress={onAccept}
+          style={styles.acceptShadowWrap}
+          testID={`rider-offer-accept-${offer.id}`}
+        >
+          <View style={styles.acceptShadow} />
+          <View style={styles.acceptButton}>
+            <Text style={styles.acceptText}>Accept</Text>
+          </View>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -262,194 +281,259 @@ function HardShadowButton({
 const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.white,
+    flex: 1,
   },
-  scrollContent: {
-    alignItems: 'center',
-    paddingBottom: 32,
-    paddingHorizontal: 16,
-    paddingTop: 23.3,
-  },
+
   header: {
+    alignItems: 'center',
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingHorizontal: 16,
-    paddingTop: 23,
+    gap: 14,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 12,
   },
+
   backButton: {
-    alignItems: 'flex-start',
-    height: 15.7295,
+    height: 28,
     justifyContent: 'center',
-    width: 15.7295,
+    width: 20,
   },
-  backIconSlot: {
-    alignItems: 'center',
-    height: 15.7295,
-    justifyContent: 'center',
-    width: 9.07303,
-  },
+
   backIconRotated: {
     transform: [{ rotate: '90deg' }],
   },
-  pressed: {
-    opacity: 0.6,
-  },
-  title: {
-    color: colors.brand,
+
+  headerTitle: {
+    color: colors.ink,
     fontFamily: fonts.semibold,
-    fontSize: fontSize.section,
-    lineHeight: lineHeight.section,
-    marginLeft: 12,
+    fontSize: fontSize.lg,
   },
-  content: {
-    gap: 16,
-    maxWidth: 343,
-    width: '100%',
+
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 28,
+    gap: 14,
   },
+
   offerCard: {
     backgroundColor: colors.white,
-    borderColor: DESIGN.border,
+    borderColor: '#F3B77F',
     borderRadius: radius.lg,
     borderWidth: 1,
-    padding: 16,
-    width: '100%',
+    padding: 10,
   },
-  offerHeader: {
+
+  vehicleBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFF3E8',
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginBottom: 6,
+  },
+
+  vehicleBadgeText: {
+    color: colors.brand,
+    fontFamily: fonts.medium,
+    fontSize: fontSize.xs,
+  },
+
+  cardMain: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    gap: 6,
   },
-  offerVehicle: {
-    color: DESIGN.text,
+
+  riderSection: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+  },
+
+  avatar: {
+    alignItems: 'center',
+    backgroundColor: '#D9E5EF',
+    borderRadius: 24,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+
+  avatarText: {
+    color: '#31516B',
+    fontFamily: fonts.bold,
+    fontSize: fontSize.sm,
+  },
+
+  riderDetails: {
+    flex: 1,
+    gap: 3,
+  },
+
+  vehicleName: {
+    color: colors.ink,
     fontFamily: fonts.semibold,
     fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
   },
-  offerModel: {
-    color: DESIGN.mutedText,
-    fontFamily: fonts.regular,
-    fontSize: fontSize.sm,
-    lineHeight: lineHeight.sm,
-  },
-  offerRider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
+
   riderName: {
-    color: DESIGN.text,
+    color: colors.ink,
     fontFamily: fonts.medium,
     fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
   },
+
   ratingRow: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    flexDirection: 'row',
+    gap: 3,
   },
+
   star: {
+    color: '#F5B800',
     fontSize: fontSize.sm,
-    lineHeight: lineHeight.sm,
   },
-  starFilled: {
-    color: colors.warning,
-  },
-  starHalf: {
+
+  ratingText: {
     color: colors.textMuted,
-  },
-  ratingCount: {
-    color: DESIGN.mutedText,
     fontFamily: fonts.regular,
-    fontSize: fontSize.sm,
-    lineHeight: lineHeight.sm,
-    marginLeft: 4,
+    fontSize: fontSize.xs,
   },
-  offerDetails: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 12,
+
+  priceDetails: {
+    alignItems: 'flex-end',
+    minWidth: 88,
   },
-  offerPrice: {
-    color: DESIGN.text,
+
+  price: {
+    color: colors.ink,
     fontFamily: fonts.bold,
-    fontSize: fontSize.lg,
-    lineHeight: lineHeight.lg,
+    fontSize: 22,
+    lineHeight: 27,
   },
-  offerMeta: {
+
+  eta: {
+    color: colors.ink,
+    fontFamily: fonts.medium,
+    fontSize: fontSize.base,
+  },
+
+  distance: {
+    color: colors.ink,
+    fontFamily: fonts.medium,
+    fontSize: fontSize.base,
+  },
+
+  progressRow: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: 12,
+    marginTop: 14,
+    marginBottom: 10,
   },
-  offerMetaText: {
-    color: DESIGN.mutedText,
+
+  progressTrack: {
+    backgroundColor: '#B8BAC1',
+    borderRadius: 8,
+    flex: 1,
+    height: 4,
+    overflow: 'hidden',
+  },
+
+  progressFill: {
+    backgroundColor: colors.brand,
+    borderRadius: 8,
+    height: 4,
+  },
+
+  countdown: {
+    color: colors.ink,
     fontFamily: fonts.regular,
-    fontSize: fontSize.sm,
-    lineHeight: lineHeight.sm,
+    fontSize: fontSize.xs,
+    minWidth: 50,
+    textAlign: 'right',
   },
-  offerActions: {
+
+  actions: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 8,
   },
+
+  declineShadowWrap: {
+    flex: 1,
+    position: 'relative',
+  },
+
+  declineShadow: {
+    backgroundColor: colors.ink,
+    borderRadius: radius.sm,
+    bottom: -3,
+    left: 3,
+    position: 'absolute',
+    right: -3,
+    top: 3,
+  },
+
   declineButton: {
     alignItems: 'center',
-    borderColor: colors.danger,
+    backgroundColor: colors.white,
+    borderColor: colors.ink,
     borderRadius: radius.sm,
     borderWidth: 1,
-    flexDirection: 'row',
     justifyContent: 'center',
-    minHeight: 47,
-    paddingHorizontal: 20,
-    width: '48%',
+    minHeight: 45,
   },
+
   declineText: {
-    color: colors.danger,
+    color: colors.ink,
     fontFamily: fonts.semibold,
     fontSize: fontSize.lg,
-    lineHeight: lineHeight.lg,
   },
-  buttonShadowWrap: {
+
+  acceptShadowWrap: {
+    flex: 1,
     position: 'relative',
-    width: '52%',
   },
-  buttonShadow: {
-    backgroundColor: DESIGN.text,
-    borderRadius: 8,
-    height: '100%',
-    left: 4,
+
+  acceptShadow: {
+    backgroundColor: colors.ink,
+    borderRadius: radius.sm,
+    bottom: -3,
+    left: 3,
     position: 'absolute',
-    top: 4,
-    width: '100%',
+    right: -3,
+    top: 3,
   },
-  button: {
+
+  acceptButton: {
     alignItems: 'center',
-    borderRadius: 8,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    minHeight: 47,
-    paddingHorizontal: 10,
-    paddingVertical: 14,
-    width: '100%',
-  },
-  buttonPrimary: {
     backgroundColor: colors.brand,
+    borderRadius: radius.sm,
+    justifyContent: 'center',
+    minHeight: 45,
   },
-  buttonPressed: {
-    transform: [{ translateX: 2 }, { translateY: 2 }],
-  },
-  buttonLabel: {
+
+  acceptText: {
     color: colors.white,
     fontFamily: fonts.semibold,
     fontSize: fontSize.lg,
-    lineHeight: lineHeight.lg,
   },
+
   emptyState: {
     alignItems: 'center',
-    paddingVertical: 60,
+    paddingVertical: 80,
   },
-  emptyText: {
-    color: DESIGN.mutedText,
+
+  emptyTitle: {
+    color: colors.ink,
+    fontFamily: fonts.semibold,
+    fontSize: fontSize.lg,
+  },
+
+  emptyDescription: {
+    color: colors.textMuted,
     fontFamily: fonts.regular,
     fontSize: fontSize.base,
-    lineHeight: lineHeight.base,
+    marginTop: 8,
   },
 });

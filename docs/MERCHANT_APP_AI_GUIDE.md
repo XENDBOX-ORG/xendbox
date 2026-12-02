@@ -265,11 +265,19 @@ Use for flow screens with back chevron and optional kebab menu. It has careful l
 
 Bottom sheet with drag handle, close button, scroll content, backdrop dismiss, and optional `backdropTouchThrough` for map sheets.
 
+Key props:
+
+- `dismissable` (default `true`): swipe-down to dismiss.
+- `backdropTouchThrough` (default `false`): when true, no backdrop overlay is rendered and touches pass through outside the panel (useful when a map is behind the sheet).
+- `maxHeightRatio` (default `0.85`): max panel height as a fraction of screen height.
+
 ```tsx
 <Sheet visible={open} onClose={() => setOpen(false)} title="Select">
   ...
 </Sheet>
 ```
+
+For pickup/drop-off location sheets that sit over a map (see `AddressPickerSheet`, `StationPickerSheet`), use `backdropTouchThrough`, `dismissable={false}`, and a lower `maxHeightRatio` (e.g. `0.45`) so the map stays usable and map interactions do not dismiss the sheet; users close it via the explicit close control.
 
 ### Icons
 
@@ -297,9 +305,13 @@ Current stack route names in `RoleStackParamList`:
 - `PickupDetails` with param `{ mode?: 'home' | 'station' }`
 - `PriceBid`
 - `SearchingForRider`
-- `RiderOffers`
+- `RiderOffers` with param `{ offers?: RiderOffer[] }`
 - `OrderSummary`
 - `OrderSuccess`
+
+**Rider-offers flow:** price bidding → `SearchingForRiderScreen` (Mapbox screen + moving bike while searching) → backend returns non-empty `RiderOffer[]` → `RiderOffersScreen` → accept → `OrderSummary`. `RoleNavigator` wires `SearchingForRiderScreen.onRidersFound` to `navigation.navigate('RiderOffers', { offers })`, and `RiderOffersScreen` reads `route.params.offers`. `RiderOffersScreen.onAccept` navigates to `OrderSummary`. No transition to offers happens on an arbitrary timer; if no riders are found the searching screen stays open. On search timeout it shows retry/cancel rather than sending the user to an empty offers screen.
+
+`apps/merchant-app/src/features/orders/riderSearch.ts` exports `subscribeToRiderOffers`. **For now it emits `STATIC_RIDER_OFFERS` once on a microtask** (not an arbitrary timer) so the flow is populated with static demo offers. Replace it with the real rider-search API or a Socket.IO subscription; call the listener only with `offers.length > 0`. No socket event names are invented.
 
 `CreateOrderScreen` currently uses local state and navigates to `PickupDetails`; no real API call yet. It uses `FormHeader`, `Stepper`, `Screen`, and themed inputs.
 
@@ -310,7 +322,18 @@ Order components/data:
 - `components/FrequentCustomersSheet.tsx`
 - `components/LocationMapBackdrop(.web).tsx`, `StaticMapBackdrop.tsx`
 - `components/mapboxConfig.ts`, `mapboxHtml.ts`
+- `SearchingForRiderScreen.tsx` - native interactive `@rnmapbox/maps` map with route, markers, and an animated rider.
+- `components/routeGeometry.ts`, `components/useRouteGeometry.ts`, `components/useRiderMovement.ts` - Mapbox Directions geometry and rider movement (demo + live tracking + smoothing).
 - `data/frequentCustomersStore.ts` - Zustand persist store; web uses localStorage, native falls back to memory until native storage is added.
+
+`@rnmapbox/maps` declares `mapbox-gl@^2.9.0` as an optional peer, but its web `MapView` calls the Mapbox GL v3 `getScaleFactor` API. The root `package.json` `overrides` pins `mapbox-gl` to v3 so installs, `npm ls`, and web bundles stay consistent.
+
+### Rider movement & live tracking
+
+- **Route geometry:** `routeCoordinates` wins; otherwise `useRouteGeometry` calls the Mapbox Directions API (`driving` profile) with the pickup/drop-off coordinates, falling back to a straight line if the request fails or `EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN` is empty. The illustrative fallback route was removed.
+- **Demo animation:** loops along the route by default (`animateRider`, default `true`). Set `animateRider={false}` to disable.
+- **Live tracking:** pass `riderLocation={{ coordinate: [lng, lat], bearing? }}` (e.g. from a Socket.IO subscription). Supplying it pauses the demo and smoothly interpolates between successive GPS updates; `bearing` is used for heading when provided, otherwise it is derived from movement. Use `animateRider={false}` to disable demo mode entirely.
+- There is no Socket.IO server/client contract in this repo; `riderLocation` is the integration seam. Wire a socket subscription to update this prop; no event names are invented.
 
 ## State Management
 
@@ -399,6 +422,6 @@ When generating code for this app, ensure:
 - Many screens are mockups/placeholders; auth, orders, payments, tracking are not fully wired to backend.
 - `RolePreviewScreen` and `signInAs` are preview-only and should be removed/replaced when real auth lands.
 - `@tanstack/react-query`, `axios`, `socket.io-client`, `react-hook-form`, `zod` are installed but mostly unused in source.
-- Native map is static/Mapbox static image behavior; web uses interactive map. WebView-based native interactive map is intentionally avoided for now.
+- Location pickers (`LocationMapBackdrop`) use Mapbox Static Images on native and an interactive Mapbox GL iframe on web. `SearchingForRiderScreen` uses the native `@rnmapbox/maps` `MapView`; its web renderer shows the base map and route, but `PointAnnotation` markers are not supported by the library on web yet. WebView-based native interactive maps are intentionally avoided for the picker sheets.
 - `frequentCustomersStore` persists to memory on native until AsyncStorage/dev client setup is added.
 - There is a secondary `RoleHomeScreen` and role-specific home screens; `RoleNavigator` currently picks Merchant/Consumer homes explicitly.
