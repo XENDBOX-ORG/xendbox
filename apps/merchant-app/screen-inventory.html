@@ -248,11 +248,7 @@
   .screen-card:hover { transform: translate(-2px,-2px); box-shadow: var(--shadow); }
 
   .card-top { display: flex; align-items: flex-start; gap: 10px; }
-  .screen-index {
-    width: 22px; height: 22px; border-radius: 50%; background: var(--line);
-    color: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
-    display: grid; place-items: center; flex-shrink: 0; margin-top: 2px;
-  }
+  .screen-index { display: none; }
   .card-title { flex: 1; min-width: 0; }
   .card-title h4 { font-size: 14.5px; line-height: 1.22; letter-spacing: -.018em; }
   .card-title p { font-size: 11.5px; color: #505050; margin-top: 3px; line-height: 1.45; }
@@ -271,7 +267,7 @@
   .screen-card[data-status="todo"] .status-select { background-color: var(--todo-soft); color: #3F3F3F; }
   .screen-card[data-status="blocked"] .status-select { background-color: var(--blocked-soft); color: var(--blocked); }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 8px 29px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 8px 0; }
   .chip {
     border: 1px solid #D5CEC2; background: #FFFDF8; border-radius: 999px;
     padding: 2px 7px; font-size: 9px; font-weight: 600; color: #4B4B4B;
@@ -279,7 +275,7 @@
   }
   .chip.stage { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
 
-  .frame-row { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; margin-left: 29px; }
+  .frame-row { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; margin-left: 0; }
   .frame-label { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
   .frame-link {
     display: inline-flex; align-items: center; gap: 4px;
@@ -291,19 +287,19 @@
   .frame-link::after { content: "↗"; font-family: 'Inter', sans-serif; font-size: 9px; }
 
   .target-line {
-    margin: 9px 0 0 29px; font-size: 10px; color: var(--muted);
+    margin: 9px 0 0 0; font-size: 10px; color: var(--muted);
     display: flex; gap: 6px; align-items: flex-start;
   }
   .target-line .mono { color: #333; font-size: 9.5px; word-break: break-word; }
 
   .note {
-    margin: 10px 0 0 29px; border-left: 2px solid var(--brand);
+    margin: 10px 0 0 0; border-left: 2px solid var(--brand);
     background: var(--brand-soft); border-radius: 0 7px 7px 0;
     padding: 6px 9px; font-size: 10px; color: #57301A; line-height: 1.45;
   }
   .note strong { font-weight: 700; }
 
-  details.card-details { margin: 10px 0 0 29px; }
+  details.card-details { margin: 10px 0 0 0; }
   details.card-details summary {
     list-style: none; cursor: pointer; font-size: 10px; font-weight: 700;
     color: var(--brand-dark); display: inline-flex; align-items: center; gap: 5px;
@@ -410,7 +406,7 @@
     .screen-card { padding: 13px 12px 11px; }
     .chips, .frame-row, .target-line, .note, details.card-details { margin-left: 0; }
     .card-top { flex-wrap: wrap; }
-    .status-select { margin-left: 29px; }
+    .status-select { margin-left: 0; }
     .toolbar-inner { gap: 7px; }
     .search { flex-basis: 100%; }
     .toolbar .select { flex: 1; min-width: 0; }
@@ -1405,7 +1401,7 @@ function statusSelect(id, baseStatus, label) {
 }
 
 // ---------- render screens ----------
-function screenCard(screen, index) {
+function screenCard(screen) {
   const flow = FLOWS[screen.flow];
   const stage = STAGES[screen.stage];
   const status = currentStatus(screen);
@@ -1428,7 +1424,6 @@ function screenCard(screen, index) {
   return '<article class="screen-card" data-id="' + esc(screen.id) + '" data-status="' + status +
     '" data-flow="' + screen.flow + '" data-stage="' + screen.stage + '" data-search="' + esc(searchText) + '">' +
     '<div class="card-top">' +
-      '<div class="screen-index">' + String(index + 1).padStart(2, "0") + '</div>' +
       '<div class="card-title"><h4>' + esc(screen.title) + '</h4><p>' + esc(screen.desc) + '</p></div>' +
       statusSelect(screen.id, screen.status, screen.title) +
     '</div>' +
@@ -1446,14 +1441,11 @@ function screenCard(screen, index) {
 function renderScreens() {
   const container = document.getElementById("flowContainer");
   const flowOrder = Object.keys(FLOWS);
-  let index = 0;
   container.innerHTML = flowOrder.map(function (flowKey) {
     const flow = FLOWS[flowKey];
     const screens = SCREENS.filter(function (s) { return s.flow === flowKey; });
     const cards = screens.map(function (screen) {
-      const html = screenCard(screen, index);
-      index += 1;
-      return html;
+      return screenCard(screen);
     }).join("");
     return '<section class="flow-block" data-flow-block="' + flowKey + '">' +
       '<div class="flow-head">' +
