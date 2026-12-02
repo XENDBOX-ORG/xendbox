@@ -5,10 +5,10 @@ import {
   useMemo,
   useState,
   type PropsWithChildren,
-} from 'react';
+} from "react";
 
-import type { AccountRole } from '../roles/types';
-import type { Session } from './types';
+import type { AccountRole } from "../roles/types";
+import type { Session } from "./types";
 
 type SessionContextValue = {
   session: Session | null;
@@ -25,10 +25,10 @@ type SessionContextValue = {
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 const PREVIEW_USER = {
-  id: 'preview-user',
-  firstName: 'Preview',
-  lastName: 'User',
-  email: 'preview@xendbox.africa',
+  id: "preview-user",
+  firstName: "Muhammad",
+  lastName: "User",
+  email: "preview@xendbox.africa",
 } as const;
 
 export function SessionProvider({ children }: PropsWithChildren) {
@@ -66,7 +66,7 @@ export function useSession(): SessionContextValue {
   const context = useContext(SessionContext);
 
   if (!context) {
-    throw new Error('useSession must be used inside a SessionProvider.');
+    throw new Error("useSession must be used inside a SessionProvider.");
   }
 
   return context;

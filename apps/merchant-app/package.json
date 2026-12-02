@@ -28,6 +28,7 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@storybook/addon-docs": "^10.6.5",
     "@storybook/react": "^10.6.5",
     "@storybook/react-native-web-vite": "^10.6.5",
@@ -43,7 +44,11 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "e2e": "playwright test",
+    "e2e:headed": "playwright test --headed",
+    "e2e:report": "playwright show-report e2e/.report",
+    "e2e:install": "playwright install chromium"
   },
   "private": true
 }

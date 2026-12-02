@@ -31,7 +31,10 @@ export function DeliveryOptionsSheet({
       <Pressable
         accessibilityLabel="Schedule delivery"
         accessibilityRole="button"
-        onPress={onScheduleDelivery}
+        onPress={() => {
+          onScheduleDelivery?.();
+          onClose();
+        }}
         style={styles.optionRow}
         testID="delivery-options-schedule"
       >
@@ -41,7 +44,10 @@ export function DeliveryOptionsSheet({
       <Pressable
         accessibilityLabel="Save to Incomplete deliveries"
         accessibilityRole="button"
-        onPress={onSaveIncomplete}
+        onPress={() => {
+          onSaveIncomplete?.();
+          onClose();
+        }}
         style={styles.optionRow}
         testID="delivery-options-save-incomplete"
       >

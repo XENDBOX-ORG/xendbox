@@ -25,17 +25,27 @@ import userTypeLogo from '../../../assets/user-type-logo.png';
 const DESIGN = {
   text: '#000000',
   mutedText: 'rgba(0, 0, 0, 0.8)',
-  border: 'rgba(0, 0, 0, 0.2)',
+  // Figma uses 0.2; that renders as #CCC on white (1.6:1), below the 3:1
+  // minimum for identifying an interactive boundary. 0.32 keeps the look
+  // while making the card edge perceptible on low-quality phone screens.
+  border: 'rgba(0, 0, 0, 0.32)',
   divider: 'rgba(0, 0, 0, 0.08)',
   optionPressed: 'rgba(255, 106, 0, 0.06)',
-  contentWidth: 343,
-  logoSize: 200,
+  /** Widest the content column should ever get, including on tablets. */
+  maxColumnWidth: 480,
   logoRadius: 10,
-  topSpace: 156,
-  compactTopSpace: 96,
-  logoGap: 48,
-  headingGap: 32,
   cardGap: 16,
+} as const;
+
+/**
+ * Vertical rhythm by device height. The 156/200/48/32 composition is tuned for
+ * the 812pt design frame; on a 568–667pt phone it would push the last role
+ * below the fold, which defeats the point of a chooser.
+ */
+const HERO = {
+  tall: { top: 156, logo: 200, logoGap: 48, headingGap: 32 },
+  medium: { top: 120, logo: 160, logoGap: 32, headingGap: 24 },
+  short: { top: 96, logo: 120, logoGap: 24, headingGap: 20 },
 } as const;
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
@@ -138,13 +148,28 @@ export function UserTypeScreen({
   initialExpandedKey,
 }: UserTypeScreenProps) {
   const { signInAs } = useSession();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [expandedKey, setExpandedKey] = useState<UserTypeCategoryKey | null>(
     initialExpandedKey ?? null,
   );
 
-  const topSpace =
-    height < 700 ? DESIGN.compactTopSpace : DESIGN.topSpace;
+  // Width: 16pt gutter on phones, 24pt on tablets, capped so line length stays
+  // readable. Deriving it (instead of copying 343) is what keeps the design
+  // correct on every phone, not just the 375pt frame.
+  const gutter = width >= 600 ? 24 : 16;
+  const columnWidth = Math.min(width - gutter * 2, DESIGN.maxColumnWidth);
+
+  // Height: shrink the hero on short devices so all three roles are visible.
+  const hero = height >= 760 ? HERO.tall : height >= 680 ? HERO.medium : HERO.short;
+
+  const logo = (
+    <Image
+      accessible={false}
+      resizeMode="cover"
+      source={LOGO_SOURCE}
+      style={{ borderRadius: DESIGN.logoRadius, height: hero.logo, width: hero.logo }}
+    />
+  );
 
   const toggleCategory = (key: UserTypeCategoryKey) => {
     setExpandedKey((current) => (current === key ? null : key));
@@ -169,31 +194,35 @@ export function UserTypeScreen({
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: topSpace },
+          { paddingHorizontal: gutter, paddingTop: hero.top },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          accessibilityHint={
-            onPreviewRoles
-              ? 'Long press to preview internal roles'
-              : undefined
-          }
-          accessibilityLabel="Xendbox"
-          accessibilityRole="button"
-          disabled={!onPreviewRoles}
-          onLongPress={onPreviewRoles}
-          style={styles.logoButton}
-        >
-          <Image
-            accessible={false}
-            resizeMode="cover"
-            source={LOGO_SOURCE}
-            style={styles.logo}
-          />
-        </Pressable>
+        {onPreviewRoles ? (
+          <Pressable
+            accessibilityHint="Long press to preview internal roles"
+            accessibilityLabel="Xendbox"
+            accessibilityRole="button"
+            onLongPress={onPreviewRoles}
+            style={[styles.logoButton, { height: hero.logo, width: hero.logo }]}
+          >
+            {logo}
+          </Pressable>
+        ) : (
+          // The brand mark is decorative for real users. Leaving it as a
+          // button makes screen readers announce a large control that does
+          // nothing.
+          <View style={[styles.logoButton, { height: hero.logo, width: hero.logo }]}>
+            {logo}
+          </View>
+        )}
 
-        <View style={styles.content}>
+        <View
+          style={[
+            styles.content,
+            { marginTop: hero.logoGap, maxWidth: DESIGN.maxColumnWidth, width: columnWidth },
+          ]}
+        >
           <View style={styles.heading}>
             <Text style={styles.title}>Who are you?</Text>
             <Text style={styles.subtitle}>
@@ -201,7 +230,7 @@ export function UserTypeScreen({
             </Text>
           </View>
 
-          <View style={styles.cards}>
+          <View style={[styles.cards, { marginTop: hero.headingGap }]}>
             {USER_TYPE_CATEGORIES.map((category) => (
               <UserTypeCard
                 key={category.key}
@@ -331,25 +360,14 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 24,
-    paddingHorizontal: 16,
   },
   logoButton: {
     alignSelf: 'center',
     borderRadius: DESIGN.logoRadius,
-    height: DESIGN.logoSize,
     overflow: 'hidden',
-    width: DESIGN.logoSize,
-  },
-  logo: {
-    borderRadius: DESIGN.logoRadius,
-    height: DESIGN.logoSize,
-    width: DESIGN.logoSize,
   },
   content: {
     alignSelf: 'center',
-    marginTop: DESIGN.logoGap,
-    maxWidth: DESIGN.contentWidth,
-    width: '100%',
   },
   heading: {
     alignItems: 'flex-start',
@@ -358,17 +376,14 @@ const styles = StyleSheet.create({
     color: DESIGN.text,
     fontFamily: fonts.semibold,
     fontSize: 24,
-    lineHeight: 29,
   },
   subtitle: {
     color: DESIGN.mutedText,
     fontFamily: fonts.regular,
     fontSize: 14,
-    lineHeight: 17,
   },
   cards: {
     gap: DESIGN.cardGap,
-    marginTop: DESIGN.headingGap,
   },
   card: {
     backgroundColor: colors.white,
@@ -385,7 +400,6 @@ const styles = StyleSheet.create({
     color: DESIGN.text,
     fontFamily: fonts.semibold,
     fontSize: 16,
-    lineHeight: 19,
   },
   cardRow: {
     alignItems: 'center',
@@ -411,8 +425,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fonts.regular,
     fontSize: 12,
-    lineHeight: 15,
-    maxWidth: 249,
   },
   chevronSlot: {
     alignItems: 'center',
@@ -452,13 +464,11 @@ const styles = StyleSheet.create({
     color: DESIGN.text,
     fontFamily: fonts.semibold,
     fontSize: 14,
-    lineHeight: 18,
   },
   optionDescription: {
     color: DESIGN.mutedText,
     fontFamily: fonts.regular,
     fontSize: 12,
-    lineHeight: 15,
     marginTop: 2,
   },
   optionChevron: {

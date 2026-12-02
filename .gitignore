@@ -21,6 +21,11 @@ coverage
 *.mobileprovision
 *.orig.*
 
+# Playwright
+apps/merchant-app/test-results
+apps/merchant-app/e2e/.report
+apps/merchant-app/e2e/.artifacts
+
 # iOS
 ios/Pods
 ios/build

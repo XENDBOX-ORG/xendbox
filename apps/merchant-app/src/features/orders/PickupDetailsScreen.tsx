@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -6,22 +6,26 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import type { RouteProp } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDownIcon } from '../../shared/components/Icons/ChevronDownIcon';
-import { CheckboxIcon } from '../../shared/components/Icons/CheckboxIcon';
-import { NigeriaFlagIcon } from '../../shared/components/Icons/NigeriaFlagIcon';
-import { Screen } from '../../shared/components/Screen/Screen';
-import { Stepper } from '../../shared/components/Stepper/Stepper';
-import { AddressPickerSheet } from './components/AddressPickerSheet';
-import { DeliveryOptionsSheet } from './components/DeliveryOptionsSheet';
-import { FrequentCustomersSheet } from './components/FrequentCustomersSheet';
-import { StationPickerSheet } from './components/StationPickerSheet';
-import { useFrequentCustomersStore, type FrequentCustomer } from './data/frequentCustomersStore';
-import { ORDER_STEPS } from './orderSteps';
-import type { RoleStackParamList } from '../../navigation/types';
+} from "react-native";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import type { RouteProp } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { ChevronDownIcon } from "../../shared/components/Icons/ChevronDownIcon";
+import { CheckboxIcon } from "../../shared/components/Icons/CheckboxIcon";
+import { NigeriaFlagIcon } from "../../shared/components/Icons/NigeriaFlagIcon";
+import { FormHeader } from "../../shared/components/FormHeader/FormHeader";
+import { Screen } from "../../shared/components/Screen/Screen";
+import { Stepper } from "../../shared/components/Stepper/Stepper";
+import { AddressPickerSheet } from "./components/AddressPickerSheet";
+import { DeliveryOptionsSheet } from "./components/DeliveryOptionsSheet";
+import { FrequentCustomersSheet } from "./components/FrequentCustomersSheet";
+import { StationPickerSheet } from "./components/StationPickerSheet";
+import {
+  useFrequentCustomersStore,
+  type FrequentCustomer,
+} from "./data/frequentCustomersStore";
+import { ORDER_STEPS } from "./orderSteps";
+import type { RoleStackParamList } from "../../navigation/types";
 import {
   colors,
   fonts,
@@ -29,71 +33,75 @@ import {
   layout,
   lineHeight,
   radius,
-} from '../../shared/theme';
+} from "../../shared/theme";
 
 export type PickupDetailsScreenProps = {
-  mode?: 'home' | 'station';
+  mode?: "home" | "station";
   onBack?: () => void;
   onContinue?: () => void;
 };
 
 const DESIGN = {
-  text: '#000000',
-  mutedText: 'rgba(0, 0, 0, 0.6)',
-  border: 'rgba(0, 0, 0, 0.6)',
+  text: "#000000",
+  mutedText: "rgba(0, 0, 0, 0.6)",
+  border: "rgba(0, 0, 0, 0.6)",
   contentWidth: layout.contentWidth,
   inputMinHeight: layout.inputMinHeight,
 } as const;
 
-export type PickupMode = 'home' | 'station';
-export type VehicleType = 'car' | 'bike' | 'van';
+export type PickupMode = "home" | "station";
+export type VehicleType = "car" | "bike" | "van";
 
-const VEHICLE_TYPES: readonly VehicleType[] = ['car', 'bike', 'van'];
+const VEHICLE_TYPES: readonly VehicleType[] = ["car", "bike", "van"];
 
 const VEHICLE_LABELS: Record<VehicleType, string> = {
-  car: 'Car',
-  bike: 'Bike',
-  van: 'Van',
+  car: "Car",
+  bike: "Bike",
+  van: "Van",
 };
 
 function toLocalPhone(phone: string) {
-  const digits = phone.replace(/\D/g, '');
-  return digits.startsWith('234') ? digits.slice(3) : digits;
+  const digits = phone.replace(/\D/g, "");
+  return digits.startsWith("234") ? digits.slice(3) : digits;
 }
 
 function toInternationalPhone(phone: string) {
   const local = toLocalPhone(phone);
-  return local ? `+234 ${local}` : '';
+  return local ? `+234 ${local}` : "";
 }
 
 export function PickupDetailsScreen({
-  mode = 'home',
+  mode = "home",
   onBack,
   onContinue,
 }: PickupDetailsScreenProps) {
-  const navigation = useNavigation<NativeStackNavigationProp<RoleStackParamList>>();
-  const route = useRoute<RouteProp<RoleStackParamList, 'PickupDetails'>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RoleStackParamList>>();
+  const route = useRoute<RouteProp<RoleStackParamList, "PickupDetails">>();
   const [pickupMode, setPickupMode] = useState<PickupMode>(
-    route.params?.mode ?? mode
+    route.params?.mode ?? mode,
   );
-  const [vehicleType, setVehicleType] = useState<VehicleType>('car');
+  const [vehicleType, setVehicleType] = useState<VehicleType>("car");
 
   // Sheet visibility state
   const [addressPickerVisible, setAddressPickerVisible] = useState(false);
-  const [addressPickerTarget, setAddressPickerTarget] = useState<'pickup' | 'dropoff'>('pickup');
+  const [addressPickerTarget, setAddressPickerTarget] = useState<
+    "pickup" | "dropoff"
+  >("pickup");
   const [stationPickerVisible, setStationPickerVisible] = useState(false);
-  const [pickupAddress, setPickupAddress] = useState('');
-  const [dropoffAddress, setDropoffAddress] = useState('');
-  const [pickupStation, setPickupStation] = useState('');
+  const [pickupAddress, setPickupAddress] = useState("");
+  const [dropoffAddress, setDropoffAddress] = useState("");
+  const [pickupStation, setPickupStation] = useState("");
   const [optionsMenuVisible, setOptionsMenuVisible] = useState(false);
-  const [frequentCustomersVisible, setFrequentCustomersVisible] = useState(false);
-  const [recipientName, setRecipientName] = useState('');
-  const [recipientPhone, setRecipientPhone] = useState('');
+  const [frequentCustomersVisible, setFrequentCustomersVisible] =
+    useState(false);
+  const [recipientName, setRecipientName] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
   const [saveAsFrequent, setSaveAsFrequent] = useState(false);
   const [saveHint, setSaveHint] = useState<string | null>(null);
   const saveCustomer = useFrequentCustomersStore((state) => state.saveCustomer);
 
-  const isHome = pickupMode === 'home';
+  const isHome = pickupMode === "home";
 
   const togglePickupMode = (next: PickupMode) => {
     setPickupMode(next);
@@ -104,7 +112,7 @@ export function PickupDetailsScreen({
   };
 
   const handleAddressSelect = (address: string) => {
-    if (addressPickerTarget === 'pickup') setPickupAddress(address);
+    if (addressPickerTarget === "pickup") setPickupAddress(address);
     else setDropoffAddress(address);
     setAddressPickerVisible(false);
   };
@@ -136,7 +144,7 @@ export function PickupDetailsScreen({
     if (saveAsFrequent) {
       if (!recipientName.trim() || !recipientPhone.trim()) {
         setSaveHint(
-          'Add a recipient name and phone number to save this customer.'
+          "Add a recipient name and phone number to save this customer.",
         );
         return;
       }
@@ -149,37 +157,29 @@ export function PickupDetailsScreen({
     }
 
     onContinue?.();
-    navigation.navigate('PriceBid');
+    navigation.navigate("PriceBid");
   };
 
   return (
-    <Screen edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
+    <Screen edges={["top", "left", "right", "bottom"]} style={styles.screen}>
+      <FormHeader
+        title={
+          isHome
+            ? "Pickup & Dropoff details"
+            : "Station Pickup & Dropoff Details"
+        }
+        onBack={onBack ?? (() => navigation.goBack())}
+        backTestID="pickup-details-back"
+        onMenu={() => setOptionsMenuVisible(true)}
+        menuTestID="pickup-details-menu"
+      />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Pressable
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={onBack ?? (() => navigation.goBack())}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-            testID="pickup-details-back"
-          >
-            <View style={styles.backIconSlot}>
-              <View style={styles.backIconRotated}>
-                <ChevronDownIcon color={DESIGN.text} />
-              </View>
-            </View>
-          </Pressable>
-          <Text style={styles.title}>
-            {isHome ? 'Pickup & Dropoff details' : 'Station Pickup & Dropoff Details'}
-          </Text>
-        </View>
-
         <View style={styles.content}>
           <Stepper
             currentStep={2}
@@ -193,17 +193,18 @@ export function PickupDetailsScreen({
               accessibilityLabel="Home delivery"
               accessibilityRole="button"
               accessibilityState={{ checked: isHome }}
-              onPress={() => togglePickupMode('home')}
-              style={[
-                styles.modeOption,
-                isHome && styles.modeOptionActive,
-              ]}
+              onPress={() => togglePickupMode("home")}
+              style={[styles.modeOption, isHome && styles.modeOptionActive]}
               testID="pickup-mode-home"
             >
-              <Text style={[styles.modeLabel, isHome && styles.modeLabelActive]}>
+              <Text
+                style={[styles.modeLabel, isHome && styles.modeLabelActive]}
+              >
                 Home delivery
               </Text>
-              <Text style={[styles.modeSubtext, isHome && styles.modeSubtextActive]}>
+              <Text
+                style={[styles.modeSubtext, isHome && styles.modeSubtextActive]}
+              >
                 Send to recipient home address
               </Text>
             </Pressable>
@@ -211,17 +212,21 @@ export function PickupDetailsScreen({
               accessibilityLabel="Pickup station"
               accessibilityRole="button"
               accessibilityState={{ checked: !isHome }}
-              onPress={() => togglePickupMode('station')}
-              style={[
-                styles.modeOption,
-                !isHome && styles.modeOptionActive,
-              ]}
+              onPress={() => togglePickupMode("station")}
+              style={[styles.modeOption, !isHome && styles.modeOptionActive]}
               testID="pickup-mode-station"
             >
-              <Text style={[styles.modeLabel, !isHome && styles.modeLabelActive]}>
+              <Text
+                style={[styles.modeLabel, !isHome && styles.modeLabelActive]}
+              >
                 Pickup station
               </Text>
-              <Text style={[styles.modeSubtext, !isHome && styles.modeSubtextActive]}>
+              <Text
+                style={[
+                  styles.modeSubtext,
+                  !isHome && styles.modeSubtextActive,
+                ]}
+              >
                 Send to a pickup station close recipient
               </Text>
             </Pressable>
@@ -313,7 +318,12 @@ export function PickupDetailsScreen({
                   ]}
                   testID={`pickup-vehicle-${type}`}
                 >
-                  <Text style={[styles.vehicleLabel, vehicleType === type && styles.vehicleLabelSelected]}>
+                  <Text
+                    style={[
+                      styles.vehicleLabel,
+                      vehicleType === type && styles.vehicleLabelSelected,
+                    ]}
+                  >
                     {VEHICLE_LABELS[type]}
                   </Text>
                 </Pressable>
@@ -324,21 +334,28 @@ export function PickupDetailsScreen({
           {/* Pickup Location */}
           <View style={styles.field}>
             <Text style={styles.label}>
-              {isHome ? 'Pickup Location' : 'Pickup Station'}
+              {isHome ? "Pickup Location" : "Pickup Station"}
             </Text>
             <Pressable
               accessibilityLabel={
-                isHome ? 'Pickup location' : 'Select pickup station'
+                isHome ? "Pickup location" : "Select pickup station"
               }
               accessibilityRole="button"
-              onPress={isHome ? () => { setAddressPickerTarget('pickup'); setAddressPickerVisible(true); } : () => setStationPickerVisible(true)}
+              onPress={
+                isHome
+                  ? () => {
+                      setAddressPickerTarget("pickup");
+                      setAddressPickerVisible(true);
+                    }
+                  : () => setStationPickerVisible(true)
+              }
               style={styles.locationContainer}
-              testID={isHome ? 'pickup-location' : 'pickup-station'}
+              testID={isHome ? "pickup-location" : "pickup-station"}
             >
               <Text style={styles.locationPlaceholder}>
                 {isHome
-                  ? pickupAddress || 'Enter/search pickup location'
-                  : pickupStation || 'Search or select pickup station'}
+                  ? pickupAddress || "Enter/search pickup location"
+                  : pickupStation || "Search or select pickup station"}
               </Text>
               <ChevronDownIcon color={DESIGN.text} height={6} width={10} />
             </Pressable>
@@ -351,12 +368,15 @@ export function PickupDetailsScreen({
               <Pressable
                 accessibilityLabel="Dropoff location"
                 accessibilityRole="button"
-                onPress={() => { setAddressPickerTarget('dropoff'); setAddressPickerVisible(true); }}
+                onPress={() => {
+                  setAddressPickerTarget("dropoff");
+                  setAddressPickerVisible(true);
+                }}
                 style={styles.locationContainer}
                 testID="pickup-dropoff"
               >
                 <Text style={styles.locationPlaceholder}>
-                  {dropoffAddress || 'Enter/search dropoff location'}
+                  {dropoffAddress || "Enter/search dropoff location"}
                 </Text>
                 <ChevronDownIcon color={DESIGN.text} height={6} width={10} />
               </Pressable>
@@ -408,7 +428,11 @@ export function PickupDetailsScreen({
         visible={addressPickerVisible}
         onClose={() => setAddressPickerVisible(false)}
         onSelectAddress={handleAddressSelect}
-        title={addressPickerTarget === 'pickup' ? 'Pickup location' : 'Dropoff location'}
+        title={
+          addressPickerTarget === "pickup"
+            ? "Pickup location"
+            : "Dropoff location"
+        }
       />
       <StationPickerSheet
         visible={stationPickerVisible}
@@ -434,11 +458,7 @@ type HardShadowButtonProps = {
   testID?: string;
 };
 
-function HardShadowButton({
-  label,
-  onPress,
-  testID,
-}: HardShadowButtonProps) {
+function HardShadowButton({ label, onPress, testID }: HardShadowButtonProps) {
   return (
     <View style={styles.buttonShadowWrap}>
       <View style={styles.buttonShadow} />
@@ -464,49 +484,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   scrollContent: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingBottom: 32,
     paddingHorizontal: 16,
-    paddingTop: 23.3,
-  },
-  header: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingHorizontal: 16,
-    paddingTop: 23,
-  },
-  backButton: {
-    alignItems: 'flex-start',
-    height: 15.7295,
-    justifyContent: 'center',
-    width: 15.7295,
-  },
-  backIconSlot: {
-    alignItems: 'center',
-    height: 15.7295,
-    justifyContent: 'center',
-    width: 9.07303,
-  },
-  backIconRotated: {
-    transform: [{ rotate: '90deg' }],
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  title: {
-    color: colors.brand,
-    fontFamily: fonts.semibold,
-    fontSize: fontSize.section,
-    lineHeight: lineHeight.section,
-    marginLeft: 12,
   },
   content: {
     gap: 20,
     marginTop: 24,
     maxWidth: DESIGN.contentWidth,
-    width: '100%',
+    width: "100%",
+  },
+  pressed: {
+    opacity: 0.6,
   },
   field: {
     gap: 8,
@@ -516,36 +505,36 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: fontSize.base,
     lineHeight: lineHeight.base,
-    textAlign: 'left',
+    textAlign: "left",
   },
   inputContainer: {
-    alignItems: 'center',
+    alignItems: "center",
     backgroundColor: colors.white,
     borderColor: DESIGN.border,
     borderRadius: 8,
     borderWidth: 1,
-    flexDirection: 'row',
+    flexDirection: "row",
     minHeight: DESIGN.inputMinHeight,
     paddingHorizontal: 16,
     paddingVertical: 16,
-    width: '100%',
+    width: "100%",
   },
   phoneContainer: {
-    alignItems: 'center',
+    alignItems: "center",
     backgroundColor: colors.white,
     borderColor: DESIGN.border,
     borderRadius: 8,
     borderWidth: 1,
-    flexDirection: 'row',
+    flexDirection: "row",
     minHeight: DESIGN.inputMinHeight,
-    overflow: 'hidden',
+    overflow: "hidden",
     paddingHorizontal: 16,
     paddingVertical: 16,
-    width: '100%',
+    width: "100%",
   },
   countryCode: {
-    alignItems: 'center',
-    flexDirection: 'row',
+    alignItems: "center",
+    flexDirection: "row",
     gap: 8,
   },
   countryCodeText: {
@@ -553,7 +542,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: fontSize.base,
     lineHeight: lineHeight.base,
-    textAlign: 'center',
+    textAlign: "center",
   },
   countryChevron: {
     width: 8.37712,
@@ -571,11 +560,11 @@ const styles = StyleSheet.create({
     marginLeft: 16,
   },
   modeSegment: {
-    flexDirection: 'row',
+    flexDirection: "row",
     marginTop: 4,
   },
   modeOption: {
-    alignItems: 'flex-start',
+    alignItems: "flex-start",
     flex: 1,
     paddingVertical: 10,
   },
@@ -604,9 +593,9 @@ const styles = StyleSheet.create({
     color: colors.brand,
   },
   frequentLink: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
+    alignItems: "center",
+    alignSelf: "flex-start",
+    flexDirection: "row",
     gap: 4,
     marginTop: -8,
   },
@@ -624,12 +613,12 @@ const styles = StyleSheet.create({
     marginTop: -1,
   },
   vehicleRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     marginTop: 4,
   },
   vehicleOption: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 8,
@@ -650,17 +639,17 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   locationContainer: {
-    alignItems: 'center',
+    alignItems: "center",
     backgroundColor: colors.white,
     borderColor: DESIGN.border,
     borderRadius: 8,
     borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     minHeight: DESIGN.inputMinHeight,
     paddingHorizontal: 16,
     paddingVertical: 16,
-    width: '100%',
+    width: "100%",
   },
   locationPlaceholder: {
     color: DESIGN.mutedText,
@@ -673,8 +662,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   saveRow: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
+    alignItems: "flex-start",
+    flexDirection: "row",
     gap: 10,
   },
   saveCopy: {
@@ -703,25 +692,25 @@ const styles = StyleSheet.create({
   actions: {
     gap: 12,
     marginTop: 32,
-    alignItems: 'flex-start',
+    alignItems: "flex-start",
   },
   buttonShadowWrap: {
-    position: 'relative',
+    position: "relative",
   },
   buttonShadow: {
     backgroundColor: DESIGN.text,
     borderRadius: 8,
-    height: '100%',
+    height: "100%",
     left: 4,
-    position: 'absolute',
+    position: "absolute",
     top: 4,
-    width: '100%',
+    width: "100%",
   },
   button: {
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 8,
-    flexDirection: 'row',
-    justifyContent: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
     minHeight: 47,
     paddingHorizontal: 10,
     paddingVertical: 14,

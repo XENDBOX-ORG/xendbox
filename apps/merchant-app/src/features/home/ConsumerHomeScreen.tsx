@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -6,33 +6,36 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+} from "react-native";
+import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
-import { useSession } from '../../auth/SessionProvider';
-import { Screen } from '../../shared/components/Screen/Screen';
+import { useSession } from "../../auth/SessionProvider";
+import { Screen } from "../../shared/components/Screen/Screen";
 import {
   colors,
   fonts,
   fontSize,
   lineHeight,
   radius,
-} from '../../shared/theme';
-import type { RoleStackParamList } from '../../navigation/types';
+} from "../../shared/theme";
+import type { RoleStackParamList } from "../../navigation/types";
 
 export function ConsumerHomeScreen() {
   const { session } = useSession();
-  const navigation = useNavigation<NativeStackNavigationProp<RoleStackParamList>>();
-  const [orderId, setOrderId] = useState('');
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RoleStackParamList>>();
+  const [orderId, setOrderId] = useState("");
 
-  const firstName = session?.user.firstName || 'Muhammed';
+  const firstName = session?.user.firstName || "Muhammed";
+
+  console.log(session);
 
   const recentOrders = [
-    { id: '#XB-20480', route: 'Garki → Kubwa', date: 'Today' },
-    { id: '#XB-20479', route: 'Garki → Kubwa', date: 'Today' },
-    { id: '#XB-20478', route: 'Wuse → Lugbe', date: '3 Days ago' },
+    { id: "#XB-20480", route: "Garki → Kubwa", date: "Today" },
+    { id: "#XB-20479", route: "Garki → Kubwa", date: "Today" },
+    { id: "#XB-20478", route: "Wuse → Lugbe", date: "3 Days ago" },
   ];
 
   const handleTrack = () => {
@@ -48,11 +51,11 @@ export function ConsumerHomeScreen() {
   };
 
   const handleSendParcel = () => {
-    navigation.navigate('CreateOrder');
+    navigation.navigate("CreateOrder");
   };
 
   return (
-    <Screen edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
+    <Screen edges={["top", "left", "right", "bottom"]} style={styles.screen}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -89,14 +92,23 @@ export function ConsumerHomeScreen() {
             <Text style={styles.greeting}>Hello {firstName}!</Text>
           </View>
           <View style={styles.balancePill}>
-            <MaterialCommunityIcons name="wallet-outline" size={24} color="#873bff" />
+            <MaterialCommunityIcons
+              name="wallet-outline"
+              size={24}
+              color="#873bff"
+            />
             <Text style={styles.balance}>₦5,000</Text>
           </View>
         </View>
 
         {/* Track order */}
         <View style={styles.trackBar}>
-          <Ionicons name="search-outline" size={25} color={colors.brand} style={styles.searchIcon} />
+          <Ionicons
+            name="search-outline"
+            size={25}
+            color={colors.brand}
+            style={styles.searchIcon}
+          />
 
           <TextInput
             accessibilityLabel="Order ID"
@@ -131,8 +143,8 @@ export function ConsumerHomeScreen() {
           <View style={styles.bannerContent}>
             <Text style={styles.bannerTitle}>Drone delivery</Text>
             <Text style={styles.bannerDescription}>
-              Parcels delivered in 30 minutes. Yeah, delivered autonomously,
-              the future is here!
+              Parcels delivered in 30 minutes. Yeah, delivered autonomously, the
+              future is here!
             </Text>
           </View>
         </View>
@@ -157,7 +169,11 @@ export function ConsumerHomeScreen() {
         <View style={styles.activeCard}>
           <View style={styles.activeTop}>
             <View style={styles.documentIconBox}>
-              <MaterialCommunityIcons name="text-box-edit-outline" size={27} color={colors.brand} />
+              <MaterialCommunityIcons
+                name="text-box-edit-outline"
+                size={27}
+                color={colors.brand}
+              />
             </View>
             <View style={styles.activeDetails}>
               <Text style={styles.activeOrder}>Order #XB-20483</Text>
@@ -203,7 +219,11 @@ export function ConsumerHomeScreen() {
               testID={`home-recent-${item.id}`}
             >
               <View style={styles.parcelIconBox}>
-                <MaterialCommunityIcons name="package-variant-closed" size={27} color={colors.brand} />
+                <MaterialCommunityIcons
+                  name="package-variant-closed"
+                  size={27}
+                  color={colors.brand}
+                />
               </View>
 
               <View style={styles.recentInfo}>
@@ -227,7 +247,11 @@ export function ConsumerHomeScreen() {
           style={styles.tab}
           testID="home-tab-home"
         >
-          <MaterialCommunityIcons name="home-outline" size={27} color={colors.brand} />
+          <MaterialCommunityIcons
+            name="home-outline"
+            size={27}
+            color={colors.brand}
+          />
           <Text style={[styles.tabLabel, styles.activeTabLabel]}>Home</Text>
         </Pressable>
 
@@ -237,7 +261,11 @@ export function ConsumerHomeScreen() {
           style={styles.tab}
           testID="home-tab-orders"
         >
-          <MaterialCommunityIcons name="file-document-edit-outline" size={27} color="#080808" />
+          <MaterialCommunityIcons
+            name="file-document-edit-outline"
+            size={27}
+            color="#080808"
+          />
           <Text style={styles.tabLabel}>Orders</Text>
         </Pressable>
 
@@ -247,7 +275,11 @@ export function ConsumerHomeScreen() {
           style={styles.tab}
           testID="home-tab-wallet"
         >
-          <MaterialCommunityIcons name="wallet-outline" size={27} color="#080808" />
+          <MaterialCommunityIcons
+            name="wallet-outline"
+            size={27}
+            color="#080808"
+          />
           <Text style={styles.tabLabel}>Wallet</Text>
         </Pressable>
 
@@ -257,7 +289,11 @@ export function ConsumerHomeScreen() {
           style={styles.tab}
           testID="home-tab-profile"
         >
-          <MaterialCommunityIcons name="account-circle-outline" size={27} color="#080808" />
+          <MaterialCommunityIcons
+            name="account-circle-outline"
+            size={27}
+            color="#080808"
+          />
           <Text style={styles.tabLabel}>Profile</Text>
         </Pressable>
       </View>
@@ -279,9 +315,7 @@ function ProgressStep({ label, complete = false }: ProgressStepProps) {
           complete ? styles.stepComplete : styles.stepPending,
         ]}
       >
-        {complete ? (
-          <Ionicons name="checkmark" size={18} color="#fff" />
-        ) : null}
+        {complete ? <Ionicons name="checkmark" size={18} color="#fff" /> : null}
       </View>
       <Text style={[styles.stepLabel, complete && styles.stepLabelComplete]}>
         {label}
@@ -300,43 +334,43 @@ const styles = StyleSheet.create({
   },
   topRow: {
     height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   backButton: {
     width: 31,
     height: 31,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   notification: {
     width: 31,
     height: 31,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   notificationDot: {
-    position: 'absolute',
+    position: "absolute",
     right: 0,
     top: -1,
     width: 13,
     height: 13,
     borderRadius: 7,
-    backgroundColor: '#ff3028',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#ff3028",
+    alignItems: "center",
+    justifyContent: "center",
   },
   notificationCount: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 9,
     lineHeight: 11,
   },
   greetingRow: {
     height: 47,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginTop: 15,
   },
   greetingBlock: {
@@ -351,14 +385,14 @@ const styles = StyleSheet.create({
     height: 34,
     paddingHorizontal: 9,
     borderRadius: 10,
-    backgroundColor: '#f2eaff',
-    flexDirection: 'row',
-    alignItems: 'center',
+    backgroundColor: "#f2eaff",
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   balance: {
     fontSize: 13,
-    color: '#777',
+    color: "#777",
     fontFamily: fonts.regular,
   },
   trackBar: {
@@ -366,9 +400,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.brand,
     borderRadius: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    overflow: 'hidden',
+    flexDirection: "row",
+    alignItems: "center",
+    overflow: "hidden",
     marginTop: 1,
   },
   searchIcon: {
@@ -377,39 +411,39 @@ const styles = StyleSheet.create({
   },
   trackInput: {
     flex: 1,
-    height: '100%',
+    height: "100%",
     fontSize: fontSize.base,
     paddingVertical: 0,
-    color: '#222',
+    color: "#222",
     fontFamily: fonts.regular,
   },
   trackButton: {
-    height: '100%',
+    height: "100%",
     width: 65,
     backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   trackButtonText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: fontSize.base,
     fontFamily: fonts.medium,
   },
   bannerContainer: {
-    width: '100%',
+    width: "100%",
     height: 124,
     marginTop: 15,
     borderRadius: 16,
-    overflow: 'hidden',
-    position: 'relative',
+    overflow: "hidden",
+    position: "relative",
   },
   banner: {
-    width: '100%',
+    width: "100%",
     height: 124,
     backgroundColor: colors.brandTint,
   },
   promoBadge: {
-    position: 'absolute',
+    position: "absolute",
     left: 8,
     top: 8,
     backgroundColor: colors.brand,
@@ -417,8 +451,8 @@ const styles = StyleSheet.create({
     height: 20,
     minWidth: 70,
     paddingHorizontal: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   badgeText: {
     color: colors.white,
@@ -426,7 +460,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
   },
   bannerContent: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 12,
     left: 12,
     right: 12,
@@ -447,15 +481,15 @@ const styles = StyleSheet.create({
   sendButton: {
     height: 50,
     borderWidth: 1,
-    borderColor: '#d2d2d2',
+    borderColor: "#d2d2d2",
     borderRadius: 9,
     marginTop: 22,
     backgroundColor: colors.white,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 10,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOpacity: 0.14,
     shadowRadius: 3,
     shadowOffset: {
@@ -472,13 +506,13 @@ const styles = StyleSheet.create({
   sectionHeading: {
     marginTop: 23,
     marginBottom: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   sectionTitle: {
     fontSize: fontSize.lg,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.ink,
     fontFamily: fonts.semibold,
   },
@@ -493,29 +527,29 @@ const styles = StyleSheet.create({
   activeCard: {
     height: 134,
     borderWidth: 1,
-    borderColor: '#d1d1d1',
+    borderColor: "#d1d1d1",
     borderRadius: 9,
     paddingHorizontal: 8,
     paddingTop: 13,
   },
   activeTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   documentIconBox: {
     width: 50,
     height: 50,
     borderRadius: 14,
-    backgroundColor: '#fff2e9',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#fff2e9",
+    alignItems: "center",
+    justifyContent: "center",
   },
   activeDetails: {
     marginLeft: 8,
     flex: 1,
   },
   activeOrder: {
-    color: '#777',
+    color: "#777",
     fontSize: fontSize.base,
     fontFamily: fonts.regular,
   },
@@ -526,28 +560,28 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   ongoingPill: {
-    position: 'absolute',
+    position: "absolute",
     right: 0,
     top: -1,
-    backgroundColor: '#d4f5df',
+    backgroundColor: "#d4f5df",
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
   ongoingText: {
-    color: '#11b85b',
+    color: "#11b85b",
     fontSize: fontSize.xs,
     fontFamily: fonts.medium,
   },
   progressTrack: {
     marginTop: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    position: 'relative',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    position: "relative",
     paddingHorizontal: 0,
   },
   progressLine: {
-    position: 'absolute',
+    position: "absolute",
     top: 15,
     left: 25,
     right: 25,
@@ -555,16 +589,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.success,
   },
   progressStep: {
-    width: '25%',
-    alignItems: 'center',
+    width: "25%",
+    alignItems: "center",
     zIndex: 1,
   },
   stepCircle: {
     width: 30,
     height: 30,
     borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   stepComplete: {
     backgroundColor: colors.success,
@@ -572,13 +606,13 @@ const styles = StyleSheet.create({
   stepPending: {
     backgroundColor: colors.white,
     borderWidth: 2,
-    borderColor: '#d0d0d0',
+    borderColor: "#d0d0d0",
   },
   stepLabel: {
     fontSize: 11,
-    color: '#111',
+    color: "#111",
     marginTop: 4,
-    textAlign: 'center',
+    textAlign: "center",
     fontFamily: fonts.regular,
   },
   stepLabelComplete: {
@@ -590,19 +624,19 @@ const styles = StyleSheet.create({
   recentCard: {
     height: 70,
     borderWidth: 1,
-    borderColor: '#d1d1d1',
+    borderColor: "#d1d1d1",
     borderRadius: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 14,
   },
   parcelIconBox: {
     width: 50,
     height: 50,
     borderRadius: 14,
-    backgroundColor: '#fff2e9',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#fff2e9",
+    alignItems: "center",
+    justifyContent: "center",
   },
   recentInfo: {
     marginLeft: 8,
@@ -610,7 +644,7 @@ const styles = StyleSheet.create({
   },
   orderId: {
     fontSize: fontSize.sm,
-    color: '#777',
+    color: "#777",
     fontFamily: fonts.regular,
   },
   route: {
@@ -620,24 +654,24 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
   },
   date: {
-    color: '#777',
+    color: "#777",
     fontSize: fontSize.sm,
     marginRight: 3,
     fontFamily: fonts.regular,
   },
   bottomNav: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 5,
     left: 35,
     right: 20,
     height: 47,
     borderRadius: 25,
     borderWidth: 1,
-    borderColor: '#ffd2b7',
+    borderColor: "#ffd2b7",
     backgroundColor: colors.white,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
     shadowColor: colors.brand,
     shadowOpacity: 0.12,
     shadowRadius: 7,
@@ -650,12 +684,12 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   tabLabel: {
     fontSize: 10,
-    color: '#111',
+    color: "#111",
     marginTop: -1,
     fontFamily: fonts.regular,
   },
