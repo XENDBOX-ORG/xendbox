@@ -3,26 +3,47 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@expo/vector-icons": "^15.1.1",
+    "@react-navigation/bottom-tabs": "^7.21.0",
+    "@react-navigation/native": "^7.5.1",
+    "@react-navigation/native-stack": "^7.21.0",
     "@tanstack/react-query": "^5.101.0",
     "axios": "^1.16.0",
     "expo": "~56.0.11",
+    "expo-dev-client": "~56.0.28",
+    "expo-font": "~56.0.7",
+    "expo-splash-screen": "~56.0.16",
     "expo-status-bar": "~56.0.4",
+    "expo-updates": "~56.0.28",
     "react": "19.2.3",
+    "react-dom": "19.2.3",
     "react-hook-form": "^7.78.0",
     "react-native": "0.85.3",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "react-native-svg": "15.15.4",
+    "react-native-web": "~0.21.0",
     "socket.io-client": "^4.8.3",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@storybook/addon-docs": "^10.6.5",
+    "@storybook/react": "^10.6.5",
+    "@storybook/react-native-web-vite": "^10.6.5",
     "@types/react": "~19.2.2",
-    "typescript": "~6.0.3"
+    "@types/react-dom": "~19.2.2",
+    "storybook": "^10.6.7",
+    "typescript": "~6.0.3",
+    "vite": "^7.1.12"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "private": true
 }
