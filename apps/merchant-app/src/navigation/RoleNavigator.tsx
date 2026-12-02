@@ -3,7 +3,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useSession } from '../auth/SessionProvider';
 import { ConsumerHomeScreen } from '../features/home/ConsumerHomeScreen';
 import { MerchantHomeScreen } from '../features/home/MerchantHomeScreen';
-import { CreateOrderScreen } from '../features/orders/CreateOrderScreen';
+import { IndividualCreateOrderScreen } from '../features/orders/IndividualCreateOrderScreen';
+import { MerchantCreateOrderScreen } from '../features/orders/MerchantCreateOrderScreen';
 import { PickupDetailsScreen } from '../features/orders/PickupDetailsScreen';
 import { PriceBidScreen } from '../features/orders/PriceBidScreen';
 import { SearchingForRiderScreen } from '../features/orders/SearchingForRiderScreen';
@@ -25,6 +26,10 @@ const getHomeScreen = (role: string | null) => {
   }
   return ConsumerHomeScreen;
 };
+
+/** Merchant roles get the merchant prefill; everyone else uses individual. */
+const getCreateOrderScreen = (role: string | null) =>
+  role?.startsWith('MERCHANT_') ? MerchantCreateOrderScreen : IndividualCreateOrderScreen;
 
 export function RoleNavigator() {
   const { role } = useSession();
@@ -54,7 +59,7 @@ export function RoleNavigator() {
       />
       <Stack.Screen
         name="CreateOrder"
-        component={CreateOrderScreen}
+        component={getCreateOrderScreen(activeRole)}
         options={{ title: 'Create order', headerShown: false }}
       />
       <Stack.Screen
